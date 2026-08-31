@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨香思辨閣 — 高年級國語文素養閱讀平台</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter & Noto Serif TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fbf8f2', 100: '#f4ede0', 200: '#e7d8bf', 500: '#8c5a2b',
+                            700: '#5c3917', 800: '#42280e', 900: '#2b1907',
+                        },
+                        paper: { light: '#faf6ed', sepia: '#f3eacb', dark: '#1e2022' }
+                    },
+                    fontFamily: {
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        sans: ['"Noto Sans TC"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f1f5f9; }
+        .font-serif-tc { font-family: 'Noto Serif TC', serif; }
+        
+        .theme-default { background-color: #ffffff; color: #1f2937; }
+        .theme-sepia { background-color: #f3eacb; color: #432818; }
+        .theme-dark { background-color: #1a1e24; color: #e2e8f0; }
+
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .loader {
+            border: 3px solid #f3eacb;
+            border-top: 3px solid #8c5a2b;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+    <div id="root" class="flex flex-col min-h-screen"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'reading-comp-pro';
+        
+		<!-- const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {}; --> 
+        
+		const firebaseConfig = {
+								  apiKey: "AIzaSyCmCkzF_KikUfGG9MCQKJHp_mrorbnJkbI",
+								  authDomain: "reading-app-c4498.firebaseapp.com",
+								  projectId: "reading-app-c4498",
+								  storageBucket: "reading-app-c4498.firebasestorage.app",
+								  messagingSenderId: "248156677560",
+								  appId: "1:248156677560:web:aa9db97f4f3b74cbf71b4d",
+								  measurementId: "G-WHFMCXQDJH"
+								};
+		
+        let app, auth, db;
+        if (Object.keys(firebaseConfig).length > 0) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        }
+
+        window.firebaseApp = { app, auth, db, appId, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, collection, addDoc, onSnapshot, updateProfile };
+    </script>
+
+    <script type="text/babel">
+        const LEVEL_DATA = [
+            {
+                id: 1, title: "第一關：入門淺易", levelBadge: "🌱 第一關",
+                articles: [
+                    { id: '1-1', title: '楊氏之子', subtitle: '古文對答的機智', genre: '古典文言', readTime: '3分鐘' },
+                    { id: '1-2', title: '自相矛盾', subtitle: '經典成語故事', genre: '成語故事', readTime: '3分鐘' },
+                    { id: '1-3', title: '風', subtitle: '楊喚童趣新詩', genre: '現代新詩', readTime: '2分鐘' },
+                    { id: '1-4', title: '消失的金幣', subtitle: '基礎邏輯推敲', genre: '邏輯推理', readTime: '4分鐘' },
+                    { id: '1-5', title: '揠苗助長', subtitle: '欲速則不達', genre: '成語故事', readTime: '3分鐘' },
+                    { id: '1-6', title: '夏夜', subtitle: '夜晚的寧靜', genre: '現代散文', readTime: '3分鐘' }
+                ]
+            },
+            {
+                id: 2, title: "第二關：基礎進階", levelBadge: "🌿 第二關",
+                articles: [
+                    { id: '2-1', title: '賣油翁', subtitle: '熟能生巧的哲理', genre: '古典文言', readTime: '4分鐘' },
+                    { id: '2-2', title: '兒時記趣', subtitle: '純真年代的想像', genre: '古典文言', readTime: '4分鐘' },
+                    { id: '2-3', title: '風箏', subtitle: '現代詩意的展現', genre: '現代新詩', readTime: '3分鐘' },
+                    { id: '2-4', title: '畫像裡的祕密', subtitle: '細節裡的魔鬼', genre: '邏輯推理', readTime: '5分鐘' },
+                    { id: '2-5', title: '刻舟求劍', subtitle: '不知變通的後果', genre: '成語故事', readTime: '3分鐘' },
+                    { id: '2-6', title: '珊瑚礁的哭泣', subtitle: '海洋生態危機', genre: '長篇生態', readTime: '5分鐘' }
+                ]
+            },
+            {
+                id: 3, title: "第三關：中階銜接國中", levelBadge: "🌳 第三關",
+                articles: [
+                    { id: '3-1', title: '台灣黑熊的生境考驗', subtitle: '穿梭森林的黑金剛', genre: '長篇科普', readTime: '6分鐘' },
+                    { id: '3-2', title: '陋室銘', subtitle: '安貧樂道的境界', genre: '古典文言', readTime: '4分鐘' },
+                    { id: '3-3', title: '傘', subtitle: '蓉子詩境賞析', genre: '現代新詩', readTime: '3分鐘' },
+                    { id: '3-4', title: '博物館夜間失竊案', subtitle: '不在場證明的破解', genre: '邏輯推理', readTime: '6分鐘' },
+                    { id: '3-5', title: '鄭人買履', subtitle: '迷信尺碼的愚昧', genre: '成語故事', readTime: '3分鐘' },
+                    { id: '3-6', title: '深海熱泉與生命起源', subtitle: '極端環境的奇蹟', genre: '跨領域長文', readTime: '7分鐘' }
+                ]
+            },
+            {
+                id: 4, title: "第四關：高階思辨", levelBadge: "🦅 第四關",
+                articles: [
+                    { id: '4-1', title: '當AI學會畫畫', subtitle: '科技與人文的碰撞', genre: '科技思辨', readTime: '6分鐘' },
+                    { id: '4-2', title: '木蘭詩', subtitle: '代父從軍的史詩', genre: '古典樂府', readTime: '5分鐘' },
+                    { id: '4-3', title: '慈烏夜啼', subtitle: '白居易的孝道詠嘆', genre: '古典詩歌', readTime: '4分鐘' },
+                    { id: '4-4', title: '密室的毒酒之謎', subtitle: '高階邏輯推理', genre: '邏輯推理', readTime: '7分鐘' },
+                    { id: '4-5', title: '畫蛇添足', subtitle: '多此一舉的教訓', genre: '成語思辨', readTime: '4分鐘' },
+                    { id: '4-6', title: '假新聞與媒體識讀', subtitle: '數位時代的必修課', genre: '社會思辨', readTime: '6分鐘' }
+                ]
+            },
+            {
+                id: 5, title: "第五關：大師挑戰", levelBadge: "👑 第五關",
+                articles: [
+                    { id: '5-1', title: '塞翁失馬', subtitle: '禍福相依的智慧', genre: '哲理古文', readTime: '5分鐘' },
+                    { id: '5-2', title: '詠雪', subtitle: '世說新語的才情', genre: '古典文言', readTime: '4分鐘' },
+                    { id: '5-3', title: '錯誤', subtitle: '鄭愁予的達達馬蹄', genre: '現代新詩', readTime: '4分鐘' },
+                    { id: '5-4', title: '五間房子的邏輯謎題', subtitle: '愛因斯坦的挑戰', genre: '邏輯推理', readTime: '8分鐘' },
+                    { id: '5-5', title: '杞人憂天', subtitle: '無謂的煩惱', genre: '古典寓言', readTime: '4分鐘' },
+                    { id: '5-6', title: '氣候變遷與碳交易賽局', subtitle: '全球性的永續難題', genre: '國際長文', readTime: '8分鐘' }
+                ]
+            }
+        ];
+
+        const generateQuizContent = async (articleTitle, genre, levelTitle) => {
+            const apiKey = ""; // API Key 隱藏，Canvas 會自動注入
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            
+            const prompt = `你是一位資深且具有影響力的國文老師。現在有一個專為高年級至國中生設計的閱讀測驗網站。
+            請根據以下資訊，生成一篇閱讀測驗內容及10題單選題。
+            關卡難度：${levelTitle}
+            文章主題：${articleTitle}
+            文章體裁/類型：${genre}
+            
+            請提供：
+            1. 文章內容 (若為古文請附簡單注釋，若為長文請確保內容豐富有深度，字數約300-800字。段落請使用 <p> 標籤包覆，重點字詞可使用黃色標記)。
+            2. 10題單一選擇題 (針對該文章)。
+            
+            注意事項：
+            - 選項必須剛好4個。
+            - 題目必須有鑑別度，包含字詞理解、文意推論、主旨歸納等。
+            - 提供「考點維度」與「詳細解析」。
+            
+            必須嚴格遵循以下的 JSON Schema 格式回傳，請勿包含 Markdown 語法或額外文字。`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            title: { type: "STRING" },
+                            content: { type: "STRING" },
+                            teacherPrompt: { type: "STRING", description: "課前引導短語，約30字" },
+                            questions: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        id: { type: "INTEGER" },
+                                        question: { type: "STRING" },
+                                        options: { type: "ARRAY", items: { type: "STRING" } },
+                                        correctAnswerIndex: { type: "INTEGER" },
+                                        dimension: { type: "STRING" },
+                                        explanation: { type: "STRING" }
+                                    },
+                                    required: ["id", "question", "options", "correctAnswerIndex", "dimension", "explanation"]
+                                }
+                            }
+                        },
+                        required: ["title", "content", "teacherPrompt", "questions"]
+                    }
+                }
+            };
+
+            let retries = 3;
+            let delay = 1000;
+            while (retries > 0) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    if (result.candidates && result.candidates[0].content.parts[0].text) {
+                        return JSON.parse(result.candidates[0].content.parts[0].text);
+                    } else {
+                        throw new Error("Invalid API format");
+                    }
+                } catch (error) {
+                    console.error("AI Generation failed, retrying...", error);
+                    retries--;
+                    if (retries === 0) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        };
+
+        const { useState, useEffect, useRef } = React;
+
+        const Toast = ({ message }) => (
+            <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-[100] bg-amber-900/95 text-amber-50 px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 fade-in min-w-[300px] justify-center backdrop-blur-sm border border-amber-700/50">
+                <i className="fas fa-bell text-amber-400 text-lg"></i>
+                <span className="font-bold tracking-wide text-sm">{message}</span>
+            </div>
+        );
+
+        const NameSetupModal = ({ user, onSave }) => {
+            const [name, setName] = useState('');
+            
+            const handleSave = async () => {
+                if (!name.trim() || !window.firebaseApp) return;
+                try {
+                    await window.firebaseApp.updateProfile(user, { displayName: name.trim() });
+                    onSave({ ...user, displayName: name.trim() });
+                } catch (e) {
+                    console.error("Update profile error:", e);
+                }
+            };
+
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 fade-in">
+                    <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl max-w-sm w-full border border-amber-200">
+                        <h3 className="text-xl font-bold font-serif-tc text-amber-950 mb-2">請輸入您的姓名</h3>
+                        <p className="text-xs text-slate-500 mb-4 leading-relaxed">由於安全網域限制，系統已為您開啟專屬雲端通道。請輸入您的真實姓名或學號，以便記錄您的成績：</p>
+                        <input 
+                            type="text" 
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="例如：王小明" 
+                            className="w-full border border-slate-300 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold text-slate-700 shadow-inner"
+                            onKeyPress={(e) => e.key === 'Enter' && handleSave()}
+                            autoFocus
+                        />
+                        <button 
+                            onClick={handleSave}
+                            disabled={!name.trim()}
+                            className="w-full bg-amber-700 hover:bg-amber-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-3 rounded-xl transition-all shadow-sm">
+                            開始進入測驗
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const Navbar = ({ user, setView, onLogout }) => (
+            <header className="bg-gradient-to-r from-amber-900 via-amber-800 to-amber-950 text-amber-50 shadow-md sticky top-0 z-40">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center justify-between h-16">
+                        <div className="flex items-center space-x-3 cursor-pointer group" onClick={() => setView('home')}>
+                            <div className="w-10 h-10 rounded-full bg-amber-600 border-2 border-amber-300 flex items-center justify-center font-bold text-xl text-white shadow-inner font-serif-tc transition-transform group-hover:rotate-12">
+                                閱
+                            </div>
+                            <div>
+                                <div className="flex items-center space-x-2">
+                                    <h1 className="text-xl font-bold font-serif-tc tracking-wide text-amber-100">閱讀越有趣</h1>
+                                    <span className="bg-amber-700/80 text-amber-200 text-[10px] px-2 py-0.5 rounded-full font-medium border border-amber-500/30 hidden sm:inline-block">高年級素養閱讀</span>
+                                </div>
+                                <p className="text-xs text-amber-300/80 hidden sm:block">古今並蓄 · 思辨育成</p>
+                            </div>
+                        </div>
+
+                        <nav className="hidden md:flex space-x-1">
+                            <button onClick={() => setView('home')} className="px-4 py-2 rounded-lg text-sm font-medium hover:bg-amber-800/80 text-amber-100 transition flex items-center space-x-2">
+                                <i className="fa-solid fa-book-open text-amber-300"></i><span>閱覽大廳</span>
+                            </button>
+                            <button onClick={() => setView('history')} className="px-4 py-2 rounded-lg text-sm font-medium hover:bg-amber-800/80 text-amber-100 transition flex items-center space-x-2">
+                                <i className="fa-solid fa-chart-line text-amber-300"></i><span>學習歷程</span>
+                            </button>
+                        </nav>
+
+                        <div className="flex items-center space-x-3">
+                            <div className="flex items-center space-x-2 bg-amber-950/60 border border-amber-700/50 rounded-full px-3 py-1.5">
+                                <img src={user.photoURL || `https://placehold.co/80x80/8c5a2b/ffffff?text=${encodeURIComponent((user.displayName||'學').charAt(0))}`} alt="User" className="w-6 h-6 rounded-full border border-amber-300 bg-amber-600" />
+                                <span className="text-xs text-amber-200 font-bold hidden sm:inline max-w-[100px] truncate">{user.displayName || (user.isAnonymous ? '訪客學員' : '學員')}</span>
+                                <button onClick={onLogout} title="登出" className="ml-2 text-amber-400 hover:text-white transition">
+                                    <i className="fa-solid fa-right-from-bracket text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+        );
+
+        const TeacherBanner = ({ totalArticles }) => (
+            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 mb-6 shadow-sm relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="flex items-start space-x-4 z-10">
+                    <div className="relative shrink-0">
+                        <div className="w-14 h-14 rounded-full border-2 border-amber-600 shadow bg-amber-100 flex items-center justify-center text-amber-700 text-xl font-bold font-serif-tc">讀</div>
+                        <span className="absolute -bottom-1 -right-1 bg-amber-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">每日閱讀</span>
+                    </div>
+                    <div>
+                        <h2 className="text-base font-bold text-amber-900 font-serif-tc flex items-center gap-2">
+                            <span>親愛的同學，歡迎來到閱讀思辨閣！</span>
+                            <span className="text-[10px] font-normal text-amber-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full">高年級專屬</span>
+                        </h2>
+                        <p className="text-sm text-slate-700 mt-1 leading-relaxed">
+                            「閱讀不只是找出答案，而是跨越時空與作者對話。」這裡有 {totalArticles} 篇涵蓋古文與跨領域的嚴選文章，準備好挑戰哪一關了嗎？
+                        </p>
+                    </div>
+                </div>
+                <div className="absolute -right-6 -bottom-8 opacity-5 text-amber-900 font-serif text-9xl font-black pointer-events-none select-none">閱</div>
+            </div>
+        );
+
+        const LevelGrid = ({ onSelectArticle }) => {
+            const [filter, setFilter] = useState('all');
+            const totalArticles = LEVEL_DATA.reduce((acc, curr) => acc + curr.articles.length, 0);
+
+            return (
+                <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 fade-in">
+                    <TeacherBanner totalArticles={totalArticles} />
+                    
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6">
+                        <div className="flex items-center space-x-2 w-full overflow-x-auto pb-2 sm:pb-0 custom-scrollbar">
+                            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider shrink-0"><i className="fa-solid fa-layer-group mr-1"></i>難度梯度：</span>
+                            <button onClick={() => setFilter('all')} className={`text-xs px-3 py-1.5 rounded-full font-medium shrink-0 transition-colors ${filter === 'all' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>全部關卡</button>
+                            {LEVEL_DATA.map(lvl => (
+                                <button key={lvl.id} onClick={() => setFilter(lvl.id)} className={`text-xs px-3 py-1.5 rounded-full font-medium shrink-0 transition-colors ${filter === lvl.id ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+                                    {lvl.levelBadge}：{lvl.title.split('：')[1]}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {LEVEL_DATA.filter(l => filter === 'all' || l.id === filter).map(level => (
+                            level.articles.map(art => (
+                                <div key={art.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between overflow-hidden group hover:-translate-y-1">
+                                    <div className="p-5 space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-amber-900 bg-amber-100 border border-amber-300">{level.levelBadge}</span>
+                                            <span className="text-xs text-slate-400 flex items-center gap-1"><i className="fa-solid fa-list-check text-amber-600"></i> AI 10 題</span>
+                                        </div>
+                                        <div>
+                                            <h3 className="text-lg font-bold font-serif-tc text-slate-900 group-hover:text-amber-800 transition line-clamp-1">{art.title}</h3>
+                                            <p className="text-xs text-slate-500 font-serif-tc mt-1 line-clamp-2">{art.subtitle}</p>
+                                        </div>
+                                        <div className="flex items-center space-x-2 text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                                            <span class="bg-slate-100 px-2 py-0.5 rounded">{art.genre}</span>
+                                            <span class="bg-slate-100 px-2 py-0.5 rounded"><i className="far fa-clock"></i> {art.readTime}</span>
+                                        </div>
+                                    </div>
+                                    <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end">
+                                        <button onClick={() => onSelectArticle(art, level)} className="text-xs bg-amber-700 hover:bg-amber-800 text-white font-bold px-4 py-2 rounded-lg transition flex items-center space-x-1 shadow-sm w-full justify-center">
+                                            <span>進入關卡測試</span>
+                                            <i className="fa-solid fa-chevron-right text-[10px] ml-1"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const LoadingSpinner = () => (
+            <div className="flex flex-col items-center justify-center py-32 fade-in">
+                <div className="loader mb-6"></div>
+                <h3 className="text-xl font-bold font-serif-tc text-amber-900 mb-2">(AI) 正在為您備課...</h3>
+                <p className="text-sm text-slate-500 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
+                    正在根據文章主題撰寫內文與素養考題，大約需要 10~15 秒，請稍候 ☕
+                </p>
+            </div>
+        );
+
+        const QuizArea = ({ quizData, articleMeta, onBack, onSubmit }) => {
+            const [answers, setAnswers] = useState({});
+            const [theme, setTheme] = useState('default');
+            const [fontSize, setFontSize] = useState(18);
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+
+            const handleOptionSelect = (qId, optionIdx) => {
+                if(submitted) return;
+                setAnswers(prev => ({ ...prev, [qId]: optionIdx }));
+            };
+
+            const handleSubmitClick = () => {
+                if (Object.keys(answers).length < quizData.questions.length) {
+                    alert(`親愛的同學，共有 ${quizData.questions.length} 題選擇題，請全部填答完畢再送出。`);
+                    return;
+                }
+                let correctCount = 0;
+                quizData.questions.forEach(q => { if (answers[q.id] === q.correctAnswerIndex) correctCount++; });
+                const finalScore = Math.round((correctCount / quizData.questions.length) * 100);
+                setScore(finalScore);
+                setSubmitted(true);
+                onSubmit(answers, finalScore);
+            };
+
+            return (
+                <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 fade-in space-y-4">
+                    {/* Top Reader Action Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <button onClick={onBack} className="text-xs font-bold text-slate-600 hover:text-amber-800 flex items-center space-x-1.5 px-3 py-1.5 bg-slate-100 hover:bg-amber-100 rounded-lg transition">
+                            <i className="fa-solid fa-arrow-left"></i><span>返回閱覽大廳</span>
+                        </button>
+                        
+                        <div className="flex items-center space-x-2 text-xs">
+                            <div className="flex items-center bg-slate-100 rounded-lg p-1 space-x-1">
+                                <button onClick={() => setFontSize(Math.max(14, fontSize - 2))} className="w-7 h-7 flex items-center justify-center rounded hover:bg-white text-slate-700 font-bold">A-</button>
+                                <span className="text-[11px] font-mono text-slate-500 px-1">{fontSize}px</span>
+                                <button onClick={() => setFontSize(Math.min(26, fontSize + 2))} className="w-7 h-7 flex items-center justify-center rounded hover:bg-white text-slate-700 font-bold">A+</button>
+                            </div>
+                            <div className="flex items-center bg-slate-100 rounded-lg p-1 space-x-1">
+                                <button onClick={() => setTheme('default')} className="w-6 h-6 rounded-full bg-white border border-slate-300 shadow-sm focus:ring-2 focus:ring-amber-500"></button>
+                                <button onClick={() => setTheme('sepia')} className="w-6 h-6 rounded-full bg-[#f3eacb] border border-amber-300 shadow-sm focus:ring-2 focus:ring-amber-500"></button>
+                                <button onClick={() => setTheme('dark')} className="w-6 h-6 rounded-full bg-slate-800 border border-slate-600 shadow-sm focus:ring-2 focus:ring-amber-500"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Split View Layout */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        {/* Left: Article Panel */}
+                        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full max-h-[80vh]">
+                            <div className="p-6 border-b border-slate-100 bg-gradient-to-r from-amber-50/50 to-orange-50/30">
+                                <div className="flex items-center space-x-2 mb-2">
+                                    <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-700 text-white">{articleMeta.levelBadge}</span>
+                                    <span className="text-xs text-slate-500 flex items-center gap-1"><i className="fa-solid fa-tag"></i> {articleMeta.genre}</span>
+                                </div>
+                                <h2 className="text-2xl sm:text-3xl font-bold font-serif-tc text-slate-900 mb-2 leading-tight">{quizData.title}</h2>
+                            </div>
+                            
+                            <div className={`p-6 sm:p-8 overflow-y-auto custom-scrollbar theme-${theme}`} style={{ flexGrow: 1 }}>
+                                {quizData.teacherPrompt && (
+                                    <div className="mb-6 p-4 rounded-xl bg-amber-500/10 border-l-4 border-amber-600 text-amber-900 text-xs sm:text-sm leading-relaxed flex items-start space-x-3">
+                                        <i className="fa-solid fa-quote-left text-amber-600 text-lg shrink-0 mt-0.5"></i>
+                                        <div>
+                                            <span className="font-bold block mb-0.5">【課前閱讀引導】</span>
+                                            <span>{quizData.teacherPrompt}</span>
+                                        </div>
+                                    </div>
+                                )}
+                                <div className="leading-relaxed space-y-4 font-serif-tc tracking-wide whitespace-pre-wrap" style={{ fontSize: `${fontSize}px` }} dangerouslySetInnerHTML={{ __html: quizData.content }}>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Right: Quiz Panel */}
+                        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 h-full max-h-[80vh] flex flex-col">
+                            <div className="flex border-b border-slate-200 pb-3 mb-4 space-x-2">
+                                <div className="flex-1 py-2 text-center text-xs font-bold rounded-lg bg-amber-700 text-white shadow-sm flex items-center justify-center space-x-1.5">
+                                    <i className="fa-solid fa-list-check"></i>
+                                    <span>素養選擇測驗</span>
+                                </div>
+                            </div>
+                            
+                            <div className="flex items-center justify-between bg-amber-50 p-2.5 rounded-xl border border-amber-200 mb-4 shrink-0">
+                                <div className="text-xs font-bold text-slate-700">
+                                    進度：<span className="text-amber-800 font-extrabold text-sm ml-1">{Object.keys(answers).length} / {quizData.questions.length}</span>
+                                </div>
+                                {submitted && (
+                                    <div className="text-xs bg-green-600 text-white px-3 py-1 rounded-full font-bold shadow-sm fade-in">
+                                        得分：{score} 分
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="space-y-5 overflow-y-auto custom-scrollbar pr-2 pb-4 flex-grow">
+                                {quizData.questions.map((q, idx) => {
+                                    const userAnsIdx = answers[q.id];
+                                    const isCorrect = userAnsIdx === q.correctAnswerIndex;
+                                    
+                                    return (
+                                    <div key={q.id} className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                                        <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                                            <span className="text-xs font-bold text-amber-900">第 {idx + 1} 題</span>
+                                            <span className="text-[10px] bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-full">{q.dimension}</span>
+                                        </div>
+                                        <p className="text-sm font-bold text-slate-800 leading-relaxed font-serif-tc">{q.question}</p>
+                                        <div className="space-y-2">
+                                            {q.options.map((opt, optIdx) => {
+                                                const isSelected = userAnsIdx === optIdx;
+                                                const isThisCorrect = optIdx === q.correctAnswerIndex;
+                                                
+                                                let boxStyle = isSelected ? 'border-amber-500 bg-amber-50 shadow-sm ring-1 ring-amber-500 text-amber-900 font-bold' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700';
+                                                
+                                                // After submission formatting
+                                                if (submitted) {
+                                                    if (isThisCorrect) {
+                                                        boxStyle = 'border-green-500 bg-green-50 text-green-800 font-bold ring-1 ring-green-500';
+                                                    } else if (isSelected && !isThisCorrect) {
+                                                        boxStyle = 'border-red-400 bg-red-50 text-red-700 font-bold ring-1 ring-red-400';
+                                                    } else {
+                                                        boxStyle = 'border-slate-200 bg-white opacity-50';
+                                                    }
+                                                }
+
+                                                return (
+                                                    <label key={optIdx} className={`flex items-start space-x-2.5 p-2.5 rounded-lg border cursor-pointer transition text-xs ${boxStyle}`}>
+                                                        <input 
+                                                            type="radio" 
+                                                            name={`q_${q.id}`} 
+                                                            checked={isSelected}
+                                                            onChange={() => handleOptionSelect(q.id, optIdx)} 
+                                                            disabled={submitted}
+                                                            className="mt-0.5 text-amber-600 focus:ring-amber-500 disabled:opacity-50"
+                                                        />
+                                                        <span className={`leading-relaxed font-serif-tc flex-1`}>{opt}</span>
+                                                        {submitted && isThisCorrect && <i className="fa-solid fa-check text-green-600 mt-0.5"></i>}
+                                                        {submitted && isSelected && !isThisCorrect && <i className="fa-solid fa-xmark text-red-500 mt-0.5"></i>}
+                                                    </label>
+                                                )
+                                            })}
+                                        </div>
+                                        {/* Explanation Box */}
+                                        {submitted && (
+                                            <div className="mt-3 p-3.5 rounded-lg bg-amber-100/60 border border-amber-300 text-xs text-amber-950 space-y-1.5 font-serif-tc fade-in">
+                                                <div className="font-bold text-amber-900 flex items-center gap-1.5">
+                                                    <i className="fa-solid fa-key text-amber-700"></i> 解題鑰匙：
+                                                </div>
+                                                <p className="leading-relaxed">{q.explanation}</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                )})}
+                            </div>
+                            
+                            {!submitted && (
+                                <div className="pt-3 border-t border-slate-100 shrink-0">
+                                    <button onClick={handleSubmitClick} className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-bold py-3 rounded-xl shadow transition flex items-center justify-center space-x-2 text-sm">
+                                        <i className="fa-solid fa-paper-plane"></i>
+                                        <span>完成作答並看解析</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const HistoryArea = ({ user }) => {
+            const [history, setHistory] = useState([]);
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                if (!window.firebaseApp || !user) return;
+                const { db, appId, collection, onSnapshot } = window.firebaseApp;
+                const historyRef = collection(db, 'artifacts', appId, 'users', user.uid, 'quizHistory');
+                
+                const unsubscribe = onSnapshot(historyRef, (snapshot) => {
+                    const data = [];
+                    snapshot.forEach(doc => data.push({ id: doc.id, ...doc.data() }));
+                    data.sort((a, b) => b.timestamp - a.timestamp);
+                    setHistory(data);
+                    setLoading(false);
+                });
+                return () => unsubscribe();
+            }, [user]);
+
+            const avgScore = history.length > 0 ? Math.round(history.reduce((acc, curr) => acc + curr.score, 0) / history.length) : 0;
+            const maxScore = history.length > 0 ? Math.max(...history.map(h => h.score)) : 0;
+
+            return (
+                <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 fade-in space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                            <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-xl"><i className="fa-solid fa-book-reader"></i></div>
+                            <div><div className="text-xs text-slate-500">測驗總次數</div><div className="text-2xl font-bold text-slate-800">{history.length} 次</div></div>
+                        </div>
+                        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                            <div className="w-12 h-12 rounded-xl bg-green-100 text-green-800 flex items-center justify-center text-xl"><i className="fa-solid fa-bullseye"></i></div>
+                            <div><div className="text-xs text-slate-500">測驗平均成績</div><div className="text-2xl font-bold text-slate-800">{avgScore} 分</div></div>
+                        </div>
+                        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                            <div className="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-800 flex items-center justify-center text-xl"><i className="fa-solid fa-star"></i></div>
+                            <div><div className="text-xs text-slate-500">最高單篇成績</div><div className="text-2xl font-bold text-slate-800">{maxScore} 分</div></div>
+                        </div>
+                        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                            <div className="w-12 h-12 rounded-xl bg-purple-100 text-purple-800 flex items-center justify-center text-xl"><i className="fa-solid fa-cloud"></i></div>
+                            <div><div className="text-xs text-slate-500">雲端同步狀態</div><div className="text-xs font-bold text-emerald-600 mt-1">即時連線中</div></div>
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+                        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                            <h3 className="text-base font-bold font-serif-tc text-slate-900">完整雲端成績歷史紀錄</h3>
+                            <span className="text-xs text-slate-400">所有測驗成績永久保留</span>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-xs text-left text-slate-700">
+                                <thead className="bg-slate-100 text-slate-900 font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th className="p-3">測驗日期/時間</th>
+                                        <th className="p-3">文章名稱</th>
+                                        <th className="p-3">難度等級</th>
+                                        <th className="p-3">最終得分</th>
+                                        <th className="p-3">評語</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {loading ? (
+                                        <tr><td colSpan="5" className="p-4 text-center text-slate-400 italic">正在載入紀錄...</td></tr>
+                                    ) : history.length === 0 ? (
+                                        <tr><td colSpan="5" className="p-4 text-center text-slate-400 italic">尚無雲端成績紀錄，快去進行測驗吧！</td></tr>
+                                    ) : (
+                                        history.map(record => (
+                                            <tr key={record.id} className="hover:bg-slate-50">
+                                                <td className="p-3 text-slate-500 font-mono">{new Date(record.timestamp).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                                                <td className="p-3 font-bold font-serif-tc text-slate-800">{record.articleTitle}</td>
+                                                <td className="p-3"><span className="bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded text-[11px] font-medium">{record.levelBadge}</span></td>
+                                                <td className={`p-3 ${record.score >= 80 ? 'text-green-700 font-extrabold' : 'text-amber-700 font-bold'}`}>{record.score} 分</td>
+                                                <td className="p-3"><span className="text-[10px] bg-slate-100 px-2 py-1 rounded-full text-slate-600">{record.score >= 90 ? '🌟 精通' : record.score >= 70 ? '👍 優良' : '📖 復盤'}</span></td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const LoginPage = ({ onLogin }) => {
+            const handleGoogleLogin = async () => {
+                if (!window.firebaseApp) return;
+                const { auth, GoogleAuthProvider, signInWithPopup, signInAnonymously } = window.firebaseApp;
+                const provider = new GoogleAuthProvider();
+
+                try {
+                    const result = await signInWithPopup(auth, provider);
+                    onLogin(result.user);
+                } catch (error) {
+                    console.error("Google Auth Error, falling back...", error);
+                    // 攔截網域限制錯誤，啟動匿名登入通道 + 姓名綁定
+                    try {
+                        const result = await signInAnonymously(auth);
+                        onLogin(result.user);
+                    } catch (anonError) {
+                        console.error("Anonymous Auth Error:", anonError);
+                    }
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/rice-paper-2.png')] opacity-30 mix-blend-multiply pointer-events-none"></div>
+                    <div className="bg-white p-10 sm:p-12 rounded-2xl shadow-2xl max-w-md w-full border border-amber-200 fade-in z-10 relative">
+                        <div className="w-16 h-16 rounded-full bg-amber-700 border-4 border-amber-200 flex items-center justify-center font-bold text-3xl text-white shadow-inner font-serif-tc mx-auto mb-6">閱</div>
+                        <div className="text-center mb-8">
+                            <h1 className="text-3xl font-bold text-amber-950 font-serif-tc tracking-widest mb-2">閱讀越有趣</h1>
+                            <p className="text-amber-700/80 text-sm font-medium border border-amber-200 bg-amber-50 rounded-full px-4 py-1 inline-block">高年級素養閱讀平台</p>
+                        </div>
+                        <div className="space-y-4">
+                            <button onClick={handleGoogleLogin} className="w-full flex items-center justify-center space-x-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold py-3 px-4 rounded-xl transition-all shadow-sm">
+                                <i className="fa-brands fa-google text-red-500"></i>
+                                <span>使用 Google 帳號登入</span>
+                            </button>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-8 text-center bg-slate-50 p-3 rounded-lg">
+                            <i className="fas fa-shield-alt mr-1"></i> 登入即代表啟用安全雲端紀錄，您的成績將被永久保存。
+                        </p>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [user, setUser] = useState(null);
+            const [currentView, setCurrentView] = useState('home'); 
+            const [selectedMeta, setSelectedMeta] = useState(null);
+            const [quizData, setQuizData] = useState(null);
+            const [authChecking, setAuthChecking] = useState(true);
+            const [toastMsg, setToastMsg] = useState(null);
+
+            const showToast = (msg) => {
+                setToastMsg(msg);
+                setTimeout(() => setToastMsg(null), 4000);
+            };
+
+            useEffect(() => {
+                if (!window.firebaseApp) { setAuthChecking(false); return; }
+                const { auth, onAuthStateChanged } = window.firebaseApp;
+                const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+                    setUser(currentUser);
+                    setAuthChecking(false);
+                });
+                return () => unsubscribe();
+            }, []);
+
+            const handleLogout = async () => {
+                if (window.firebaseApp) await window.firebaseApp.signOut(window.firebaseApp.auth);
+                showToast("已登出帳號。");
+            };
+
+            const handleSelectArticle = async (article, level) => {
+                setSelectedMeta({ ...article, levelBadge: level.levelBadge });
+                setCurrentView('loading');
+                try {
+                    const generatedData = await generateQuizContent(article.title, article.genre, level.title);
+                    setQuizData(generatedData);
+                    setCurrentView('quiz');
+                    showToast("✨ AI 已為您準備好專屬測驗與解析！");
+                } catch (error) {
+                    showToast("產生題庫時發生錯誤，請稍後再試。");
+                    setCurrentView('home');
+                }
+            };
+
+            const handleSubmitQuiz = async (answers, finalScore) => {
+                if (user && window.firebaseApp) {
+                    try {
+                        const { db, appId, collection, addDoc } = window.firebaseApp;
+                        const historyRef = collection(db, 'artifacts', appId, 'users', user.uid, 'quizHistory');
+                        await addDoc(historyRef, {
+                            articleId: selectedMeta.id,
+                            articleTitle: quizData.title || selectedMeta.title,
+                            levelBadge: selectedMeta.levelBadge,
+                            score: finalScore,
+                            timestamp: Date.now()
+                        });
+                        showToast(`測驗完成！得分：${finalScore} 分。成績已保存至雲端。`);
+                    } catch (e) {
+                        console.error("Save score error:", e);
+                    }
+                }
+            };
+
+            if (authChecking) {
+                return <div className="h-screen flex flex-col items-center justify-center bg-slate-100"><div className="loader mb-4"></div><p className="text-amber-900 font-bold font-serif-tc">筆墨準備中...</p></div>;
+            }
+
+            if (!user) {
+                return <LoginPage onLogin={(u) => { setUser(u); showToast(`歡迎登入墨香思辨閣！`); }} />;
+            }
+
+            return (
+                <div className="flex-grow flex flex-col">
+                    {/* 如果是匿名登入且沒有設定名字，強制彈出設定視窗綁定成績 */}
+                    {user.isAnonymous && !user.displayName && (
+                        <NameSetupModal user={user} onSave={setUser} />
+                    )}
+                    {toastMsg && <Toast message={toastMsg} />}
+                    <Navbar user={user} setView={setCurrentView} onLogout={handleLogout} />
+                    
+                    <main className="flex-grow relative">
+                        {currentView === 'home' && <LevelGrid onSelectArticle={handleSelectArticle} />}
+                        {currentView === 'loading' && <LoadingSpinner />}
+                        {currentView === 'quiz' && quizData && (
+                            <QuizArea quizData={quizData} articleMeta={selectedMeta} onBack={() => setCurrentView('home')} onSubmit={handleSubmitQuiz} />
+                        )}
+                        {currentView === 'history' && <HistoryArea user={user} />}
+                    </main>
+
+                    <footer className="bg-slate-200 text-slate-500 text-center py-6 mt-auto text-xs border-t border-slate-300">
+                        <p>© 2026 墨香思辨閣 (AI 雲端素養版) - 由 Gemini AI 共同打造</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
