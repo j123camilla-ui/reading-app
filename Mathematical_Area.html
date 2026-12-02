@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國小六年級數學｜牛吃草的活動面積（康軒版圓面積）</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+    }
+    /* 自訂滑桿樣式 */
+    input[type="range"] {
+      accent-color: #16a34a;
+    }
+    /* 分數排版樣式 */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.05;
+      font-size: 0.85em;
+    }
+    .math-frac .num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 3px;
+    }
+    .math-frac .den {
+      padding: 0 3px;
+    }
+    /* 防止觸控拖曳畫布時捲動頁面 */
+    #牧場畫布, #grazingCanvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-emerald-50/70 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-emerald-200/80 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-2xl shadow-sm">
+          🐄
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">牛吃草的活動面積探索</h1>
+            <span class="hidden sm:inline-block px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-full">康軒版 六上 圓面積</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500">拖曳小牛或播放動畫，觀察繩子繞過長方形圍欄轉角時的扇形變化！</p>
+        </div>
+      </div>
+
+      <!-- 模式切換按鈕：學習模式 / 隨堂測驗 -->
+      <div class="flex bg-slate-100 p-1 rounded-xl">
+        <button id="btnModeLearn" class="px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all bg-white text-emerald-700 shadow-sm">
+          📖 探索與解題
+        </button>
+        <button id="btnModeQuiz" class="px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+          ✏️ 隨堂小測驗
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-5 flex-1 grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-5 items-start">
+
+    <!-- 左側（7欄）：互動牧場畫布與控制列 -->
+    <section class="sm:col-span-7 flex flex-col gap-4 min-w-0">
+      <!-- 經典題型快速切換列 -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider px-1">康軒經典與挑戰題型：</span>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="applyPreset(10, 8, 6, '基礎型')" class="preset-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">
+            ① 未繞角 (10×8, 繩6m)
+          </button>
+          <button onclick="applyPreset(10, 6, 8, '進階型')" class="preset-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition">
+            ② 繞過一角 (10×6, 繩8m)
+          </button>
+          <button onclick="applyPreset(8, 6, 10, '挑戰型')" class="preset-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 transition">
+            ③ 繞過兩角 (8×6, 繩10m)
+          </button>
+          <button onclick="applyPreset(10, 6, 8, '綁在邊的中點', 5)" class="preset-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
+            ④ 綁在邊中點 (10×6, 繩8m)
+          </button>
+          <button onclick="applyTrianglePreset(6, 9, '高手挑戰：正三角形')" class="preset-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 transition">
+            🏆 挑戰：正三角形 (邊6m, 繩9m)
+          </button>
+        </div>
+      </div>
+
+      <!-- 互動畫布容器 -->
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-emerald-100 flex flex-col gap-3">
+        <!-- 畫布頂部提示列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <div class="flex items-center gap-2 text-slate-600 font-medium">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>可<strong>拖曳小牛 🐄</strong> 測試範圍，或<strong>拖曳紅色木樁 🔴</strong> 改變綁繩位置</span>
+          </div>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none text-slate-600 font-medium">
+            <input type="checkbox" id="toggleLabels" checked class="w-4 h-4 rounded accent-emerald-600" />
+            顯示角度與半徑標示
+          </label>
+        </div>
+
+        <!-- 響應式 Canvas 外框 -->
+        <div id="canvasWrapper" class="relative w-full aspect-[4/3] sm:aspect-[16/11] rounded-xl overflow-hidden bg-emerald-50 border-2 border-emerald-200/80 shadow-inner">
+          <canvas id="grazingCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+          <!-- 左上角圖例浮動標籤 -->
+          <div class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200/80 shadow-sm text-xs flex flex-col gap-1 pointer-events-none">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-emerald-400/70 border border-emerald-600"></span>
+              <span id="legendAText" class="font-bold text-slate-700">A區：主要 <span class="text-emerald-700">3/4 圓</span></span>
+            </div>
+            <div id="legendB" class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-amber-400/70 border border-amber-600"></span>
+              <span id="legendBText" class="font-bold text-slate-700">B區：繞過長邊 <span class="text-amber-700">1/4 圓</span></span>
+            </div>
+            <div id="legendC" class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-sky-400/70 border border-sky-600"></span>
+              <span id="legendCText" class="font-bold text-slate-700">C區：繞過寬邊 <span class="text-sky-700">1/4 圓</span></span>
+            </div>
+          </div>
+
+          <!-- 右下角狀態提示 -->
+          <div id="statusBadge" class="absolute bottom-2.5 right-2.5 bg-slate-900/80 text-white px-3 py-1.5 rounded-xl text-xs font-medium backdrop-blur-sm pointer-events-none">
+            目前狀態：自由探索中
+          </div>
+        </div>
+
+        <!-- 動畫與控制按鈕列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap gap-2">
+            <button id="btnAnimate" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+              <span>▶️</span> 播放吃草掃描動畫
+            </button>
+            <button id="btnResetView" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-sm transition">
+              🔄 顯示完整區域
+            </button>
+          </div>
+          <div class="text-xs text-slate-500 font-medium">
+            圓周率 π 以 <strong class="text-slate-800">3.14</strong> 計算
+          </div>
+        </div>
+      </div>
+
+      <!-- 觀念小提醒卡片 -->
+      <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+        <div class="text-2xl leading-none mt-0.5">💡</div>
+        <div class="text-sm text-amber-950 space-y-1">
+          <h3 id="tipTitle" class="font-bold text-amber-900">解題關鍵小撇步（為什麼要分段算？）</h3>
+          <p id="tipBody" class="leading-relaxed">
+            1. 因為圍欄本身占了 <strong class="text-amber-800">90°（<span class="math-frac"><span class="num">1</span><span class="den">4</span></span> 圓）</strong> 的空間，所以牛在外面主要可以走出 <strong class="text-emerald-800">270°（<span class="math-frac"><span class="num">3</span><span class="den">4</span></span> 圓）</strong> 的大扇形。<br />
+            2. 當<strong>繩子比圍欄的邊長還長</strong>時，繩子會被轉角卡住，多出來的那一段繩子（<code class="bg-amber-100 px-1 rounded font-bold">繩長 − 邊長</code>）就會變成新的半徑，再掃出一個 <strong class="text-amber-800">90°（<span class="math-frac"><span class="num">1</span><span class="den">4</span></span> 圓）</strong> 的小扇形！
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側（5欄）：參數調整、步驟算式 / 隨堂測驗 -->
+    <section class="sm:col-span-5 flex flex-col gap-4 min-w-0">
+
+      <!-- 參數調整面板（學習模式顯示） -->
+      <div id="controlPanel" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-100 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span>⚙️</span> 調整圍欄與繩子長度
+          </h2>
+          <span id="caseTag" class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800">
+            繞過兩個轉角
+          </span>
+        </div>
+
+        <!-- 圍欄形狀切換列 -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button id="btnShapeRect" onclick="setShape('rectangle')" class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-emerald-700 shadow-sm">
+            ⬜ 長方形圍欄
+          </button>
+          <button id="btnShapeTri" onclick="setShape('triangle')" class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-purple-700">
+            🔺 正三角形圍籬（挑戰）
+          </button>
+        </div>
+
+        <!-- 長方形參數滑桿群組 -->
+        <div id="rectSlidersGroup" class="space-y-4">
+          <!-- 滑桿 1：圍欄長 L -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-sm">
+              <label for="sliderL" class="font-bold text-slate-700">長方形圍欄「長」（橫邊）</label>
+              <span class="font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200"><span id="valL">8</span> 公尺</span>
+            </div>
+            <input id="sliderL" type="range" min="4" max="12" step="1" value="8" class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer" />
+          </div>
+
+          <!-- 滑桿 2：圍欄寬 W -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-sm">
+              <label for="sliderW" class="font-bold text-slate-700">長方形圍欄「寬」（直邊）</label>
+              <span class="font-extrabold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-lg border border-sky-200"><span id="valW">6</span> 公尺</span>
+            </div>
+            <input id="sliderW" type="range" min="4" max="10" step="1" value="6" class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- 正三角形參數滑桿群組（預設隱藏） -->
+        <div id="triSlidersGroup" class="hidden space-y-1.5">
+          <div class="flex justify-between text-sm">
+            <label for="sliderS" class="font-bold text-slate-700">正三角形圍籬「邊長」</label>
+            <span class="font-extrabold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-200"><span id="valS">6</span> 公尺</span>
+          </div>
+          <input id="sliderS" type="range" min="4" max="12" step="1" value="6" class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer" />
+          <p class="text-xs text-purple-600/90 font-medium">※ 正三角形每個內角 60°、外角 120°，建議搭配 3 的倍數練習更好算！</p>
+        </div>
+
+        <!-- 滑桿：自訂綁繩位置（沿著底邊） -->
+        <div class="space-y-1.5 pt-1 border-t border-slate-100">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-sm">
+            <label for="sliderTie" class="font-bold text-slate-700">🔴 繩子綁的位置（距左下角）</label>
+            <span class="font-extrabold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200">
+              <span id="valTie">0</span> 公尺 <span id="tiePosBadge" class="text-xs font-bold text-rose-500">(左下角)</span>
+            </span>
+          </div>
+          <input id="sliderTie" type="range" min="0" max="8" step="0.5" value="0" class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer" style="accent-color: #e11d48;" />
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" onclick="setTiePreset('left')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-600 transition">
+              📍 左下角 (0m)
+            </button>
+            <button type="button" onclick="setTiePreset('mid')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-600 transition">
+              📍 底邊中點
+            </button>
+            <button type="button" onclick="setTiePreset('right')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-600 transition">
+              📍 右下角
+            </button>
+          </div>
+        </div>
+
+        <!-- 滑桿 3：繩長 R -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-sm">
+            <label for="sliderR" class="font-bold text-slate-700">綁牛的「繩子長度」</label>
+            <span class="font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200"><span id="valR">10</span> 公尺</span>
+          </div>
+          <input id="sliderR" type="range" min="2" max="14" step="1" value="10" class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer" />
+          <p id="ropeLimitNote" class="text-xs text-slate-400">※ 為符合國小六年級課程範圍（扇形不重疊），繩長上限自動設為「長＋寬」。</p>
+        </div>
+      </div>
+
+      <!-- 學習模式：分步驟算式拆解卡片 -->
+      <div id="mathStepsCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-100 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span>🧮</span> 分步驟面積計算
+          </h2>
+          <span class="text-xs text-slate-500">滑鼠移到步驟上可標亮對應區塊</span>
+        </div>
+
+        <!-- 步驟列表（由 JS 動態生成） -->
+        <div id="stepsContainer" class="space-y-2.5"></div>
+
+        <!-- 總面積結果框 -->
+        <div class="mt-3 p-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md">
+          <div class="text-xs font-medium text-emerald-100 mb-1">牛可以吃到草的總面積</div>
+          <div id="totalFormula" class="text-xs sm:text-sm text-emerald-50 font-mono mb-1.5 break-all"></div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-sm font-bold">約</span>
+            <span id="totalAreaDisplay" class="text-3xl font-black tracking-tight">0</span>
+            <span class="text-base font-bold">平方公尺 (m²)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 隨堂測驗模式卡片（預設隱藏） -->
+      <div id="quizCard" class="hidden bg-white rounded-2xl p-5 shadow-sm border-2 border-indigo-200 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-indigo-900 flex items-center gap-2">
+            <span>✏️</span> 隨堂小測驗
+          </h2>
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">
+            已答對：<span id="quizScore">0</span> 題
+          </span>
+        </div>
+
+        <!-- 測驗難度 / 形狀篩選 -->
+        <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+          <button id="qFilterAll" onclick="setQuizFilter('all')" class="flex-1 py-1.5 px-2 rounded-lg transition bg-white text-indigo-700 shadow-sm">
+            全部題型
+          </button>
+          <button id="qFilterRect" onclick="setQuizFilter('rectangle')" class="flex-1 py-1.5 px-2 rounded-lg transition text-slate-600 hover:text-slate-900">
+            ⬜ 長方形基礎
+          </button>
+          <button id="qFilterTri" onclick="setQuizFilter('triangle')" class="flex-1 py-1.5 px-2 rounded-lg transition text-slate-600 hover:text-purple-700">
+            🏆 三角形挑戰
+          </button>
+        </div>
+
+        <!-- 題目敘述 -->
+        <div id="quizQuestionBox" class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 text-sm sm:text-base text-slate-800 leading-relaxed font-medium">
+          題目載入中...
+        </div>
+
+        <!-- 作答輸入區 -->
+        <div class="space-y-2">
+          <label for="quizInput" class="block text-sm font-bold text-slate-700">請輸入牛可以吃到草的總面積（圓周率用 3.14）：</label>
+          <div class="flex gap-2">
+            <input id="quizInput" type="number" step="any" placeholder="例如：251.2" class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none text-base font-bold" />
+            <span class="flex items-center px-3 bg-slate-100 rounded-xl text-sm font-bold text-slate-600">平方公尺</span>
+          </div>
+        </div>
+
+        <!-- 測驗按鈕 -->
+        <div class="flex flex-wrap gap-2">
+          <button id="btnCheckQuiz" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+            ✅ 檢查答案
+          </button>
+          <button id="btnHintQuiz" class="py-2.5 px-4 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-sm transition">
+            💡 看提示
+          </button>
+          <button id="btnNextQuiz" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+            🎲 換一題
+          </button>
+        </div>
+
+        <!-- 測驗回饋訊息框 -->
+        <div id="quizFeedback" class="hidden p-3.5 rounded-xl text-sm font-medium leading-relaxed"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 全域狀態與常數設定
+    // =========================================================================
+    const PI = 3.14; // 康軒版國小六年級統一使用 3.14 計算圓周率
+
+    const state = {
+      shape: 'rectangle', // 'rectangle' | 'triangle'
+      L: 8,               // 圍欄長（橫向，公尺）
+      W: 6,               // 圍欄寬（直向，公尺）
+      S: 6,               // 正三角形邊長（公尺）
+      tiePos: 0,          // 綁繩木樁位置（沿著底邊，距左下角公尺數，0 ~ L 或 0 ~ S）
+      R: 10,              // 繩子長度（公尺）
+      mode: 'learn',      // 'learn' | 'quiz'
+      showLabels: true,   // 是否顯示角度與半徑標示
+      highlightRegion: null, // 滑鼠移到步驟上時高亮顯示：'A' | 'B' | 'C' | null
+
+      // 小牛與木樁互動位置（世界座標，左下角在 (0, 0)）
+      cow: { x: -7, y: -5 },
+      isDragging: false,
+      dragTarget: null,   // 'cow' | 'post' | null
+
+      // 動畫掃描狀態
+      animating: false,
+      animProgress: 1,    // 0 ~ 1，1 代表完整顯示全部扇形
+      animFrameId: null,
+
+      // 測驗狀態
+      quizScore: 0,
+      quizAnswered: false,
+      quizFilter: 'all'   // 'all' | 'rectangle' | 'triangle'
+    };
+
+    // DOM 元素參照
+    const canvas = document.getElementById('grazingCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+
+    const sliderL = document.getElementById('sliderL');
+    const sliderW = document.getElementById('sliderW');
+    const sliderS = document.getElementById('sliderS');
+    const sliderTie = document.getElementById('sliderTie');
+    const sliderR = document.getElementById('sliderR');
+    const valL = document.getElementById('valL');
+    const valW = document.getElementById('valW');
+    const valS = document.getElementById('valS');
+    const valTie = document.getElementById('valTie');
+    const tiePosBadge = document.getElementById('tiePosBadge');
+    const valR = document.getElementById('valR');
+    const caseTag = document.getElementById('caseTag');
+    const toggleLabels = document.getElementById('toggleLabels');
+    const statusBadge = document.getElementById('statusBadge');
+    const ropeLimitNote = document.getElementById('ropeLimitNote');
+
+    const legendAText = document.getElementById('legendAText');
+    const legendB = document.getElementById('legendB');
+    const legendBText = document.getElementById('legendBText');
+    const legendC = document.getElementById('legendC');
+    const legendCText = document.getElementById('legendCText');
+    const stepsContainer = document.getElementById('stepsContainer');
+    const totalFormula = document.getElementById('totalFormula');
+    const totalAreaDisplay = document.getElementById('totalAreaDisplay');
+
+    // 畫布座標轉換參數（每次繪製更新）
+    let viewTransform = {
+      scale: 20,
+      originX: 200,
+      originY: 200
+    };
+
+    // =========================================================================
+    // 2. 數學計算工具函式
+    // =========================================================================
+
+    /**
+     * 四捨五入至小數點後兩位（避免浮點數誤差）
+     */
+    function roundMath(val) {
+      return Math.round(val * 100) / 100;
+    }
+
+    /**
+     * 取得正三角形三個頂點的世界座標（左下角 O、右下角 P1、上方頂點 P2）
+     */
+    function getTriangleVertices(S) {
+      return {
+        O: { x: 0, y: 0 },
+        P1: { x: S, y: 0 },
+        P2: { x: S * 0.5, y: S * Math.sqrt(3) * 0.5 }
+      };
+    }
+
+    /**
+     * 取得目前底邊長度與綁繩位置類型 ('left' | 'right' | 'edge')
+     */
+    function getTieInfo() {
+      const edgeLen = state.shape === 'triangle' ? state.S : state.L;
+      const d = Math.max(0, Math.min(edgeLen, state.tiePos));
+      let type = 'edge';
+      if (d <= 0.001) type = 'left';
+      else if (d >= edgeLen - 0.001) type = 'right';
+      return { edgeLen, d, type };
+    }
+
+    /**
+     * 計算各扇形區域與總吃草面積（圓周率採用 3.14）
+     */
+    function calculateAreas() {
+      const { shape, L, W, S, R } = state;
+      const { edgeLen, d, type: tieType } = getTieInfo();
+      const distLeft = roundMath(d);
+      const distRight = roundMath(edgeLen - d);
+
+      let areaA = 0, areaB = 0, areaC = 0;
+      let rB = 0, rC = 0;
+
+      if (shape === 'triangle') {
+        if (tieType === 'edge') {
+          areaA = roundMath(R * R * PI * 0.5);
+          rB = Math.max(0, roundMath(R - distRight));
+          rC = Math.max(0, roundMath(R - distLeft));
+          areaB = roundMath(rB * rB * PI / 3);
+          areaC = roundMath(rC * rC * PI / 3);
+        } else {
+          areaA = roundMath(R * R * PI * (5 / 6));
+          rB = Math.max(0, roundMath(R - S));
+          rC = Math.max(0, roundMath(R - S));
+          areaB = roundMath(rB * rB * PI / 3);
+          areaC = roundMath(rC * rC * PI / 3);
+        }
+      } else {
+        if (tieType === 'edge') {
+          areaA = roundMath(R * R * PI * 0.5);
+          rB = Math.max(0, roundMath(R - distRight));
+          rC = Math.max(0, roundMath(R - distLeft));
+          areaB = roundMath(rB * rB * PI * 0.25);
+          areaC = roundMath(rC * rC * PI * 0.25);
+        } else {
+          areaA = roundMath(R * R * PI * 0.75);
+          rB = Math.max(0, roundMath(R - L));
+          rC = Math.max(0, roundMath(R - W));
+          areaB = roundMath(rB * rB * PI * 0.25);
+          areaC = roundMath(rC * rC * PI * 0.25);
+        }
+      }
+
+      const total = roundMath(areaA + areaB + areaC);
+      return { tieType, distLeft, distRight, areaA, areaB, areaC, rB, rC, total };
+    }
+
+    // =========================================================================
+    // 3. 座標轉換與繩索物理限制（拖曳小牛）
+    // =========================================================================
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: viewTransform.originX + wx * viewTransform.scale,
+        y: viewTransform.originY - wy * viewTransform.scale
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - viewTransform.originX) / viewTransform.scale,
+        y: (viewTransform.originY - sy) / viewTransform.scale
+      };
+    }
+
+    /**
+     * 將目標點限制在扇形 [startDeg, endDeg]（逆時針世界角度）與半徑 radius 內
+     */
+    function clampToSector(px, py, cx, cy, radius, startDeg, endDeg) {
+      const dx = px - cx;
+      const dy = py - cy;
+      const dist = Math.hypot(dx, dy);
+      let deg = Math.atan2(dy, dx) * (180 / Math.PI);
+
+      // 正規化角度使其落在 [startDeg, startDeg + 360)
+      while (deg < startDeg) deg += 360;
+      while (deg >= startDeg + 360) deg -= 360;
+
+      if (deg > endDeg) {
+        const dEnd = deg - endDeg;
+        const dStart = (startDeg + 360) - deg;
+        deg = dEnd <= dStart ? endDeg : startDeg;
+      }
+
+      const clampedR = Math.min(dist, radius);
+      const rad = deg * (Math.PI / 180);
+      return {
+        x: cx + clampedR * Math.cos(rad),
+        y: cy + clampedR * Math.sin(rad)
+      };
+    }
+
+    /**
+     * 依據目前形狀與綁繩點，計算小牛可到達的最接近合法位置與拉緊的繩索折線
+     */
+    function clampCowAndGetRope(targetX, targetY) {
+      const { shape, L, W, S, R } = state;
+      const { d, type: tieType } = getTieInfo();
+      const calc = calculateAreas();
+      const post = { x: d, y: 0 };
+
+      // 建立所有合法扇形候選區域（含對應繩索折線起點）
+      const candidates = [];
+
+      if (shape === 'triangle') {
+        const { O, P1, P2 } = getTriangleVertices(S);
+        if (tieType === 'left') {
+          candidates.push({ region: 'A', cx: O.x, cy: O.y, r: R, s: 60, e: 360, ropePrefix: [O] });
+          if (calc.rB > 0) candidates.push({ region: 'B', cx: P1.x, cy: P1.y, r: calc.rB, s: 0, e: 120, ropePrefix: [O, P1] });
+          if (calc.rC > 0) candidates.push({ region: 'C', cx: P2.x, cy: P2.y, r: calc.rC, s: -60, e: 60, ropePrefix: [O, P2] });
+        } else if (tieType === 'right') {
+          candidates.push({ region: 'A', cx: P1.x, cy: P1.y, r: R, s: 180, e: 480, ropePrefix: [P1] });
+          if (calc.rB > 0) candidates.push({ region: 'B', cx: O.x, cy: O.y, r: calc.rB, s: 60, e: 180, ropePrefix: [P1, O] });
+          if (calc.rC > 0) candidates.push({ region: 'C', cx: P2.x, cy: P2.y, r: calc.rC, s: 120, e: 240, ropePrefix: [P1, P2] });
+        } else {
+          candidates.push({ region: 'A', cx: post.x, cy: post.y, r: R, s: 180, e: 360, ropePrefix: [post] });
+          if (calc.rB > 0) candidates.push({ region: 'B', cx: P1.x, cy: P1.y, r: calc.rB, s: 0, e: 120, ropePrefix: [post, P1] });
+          if (calc.rC > 0) candidates.push({ region: 'C', cx: O.x, cy: O.y, r: calc.rC, s: 60, e: 180, ropePrefix: [post, O] });
+        }
+      } else {
+        const BL = { x: 0, y: 0 };
+        const BR = { x: L, y: 0 };
+        const TL = { x: 0, y: W };
+        const TR = { x: L, y: W };
+
+        if (tieType === 'left') {
+          candidates.push({ region: 'A', cx: BL.x, cy: BL.y, r: R, s: 90, e: 360, ropePrefix: [BL] });
+          if (calc.rB > 0) candidates.push({ region: 'B', cx: BR.x, cy: BR.y, r: calc.rB, s: 0, e: 90, ropePrefix: [BL, BR] });
+          if (calc.rC > 0) candidates.push({ region: 'C', cx: TL.x, cy: TL.y, r: calc.rC, s: 0, e: 90, ropePrefix: [BL, TL] });
+        } else if (tieType === 'right') {
+          candidates.push({ region: 'A', cx: BR.x, cy: BR.y, r: R, s: 180, e: 450, ropePrefix: [BR] });
+          if (calc.rB > 0) candidates.push({ region: 'B', cx: BL.x, cy: BL.y, r: calc.rB, s: 90, e: 180, ropePrefix: [BR, BL] });
+          if (calc.rC > 0) candidates.push({ region: 'C', cx: TR.x, cy: TR.y, r: calc.rC, s: 90, e: 180, ropePrefix: [BR, TR] });
+        } else {
+          candidates.push({ region: 'A', cx: post.x, cy: post.y, r: R, s: 180, e: 360, ropePrefix: [post] });
+          if (calc.rB > 0) candidates.push({ region: 'B', cx: BR.x, cy: BR.y, r: calc.rB, s: 0, e: 90, ropePrefix: [post, BR] });
+          if (calc.rC > 0) candidates.push({ region: 'C', cx: BL.x, cy: BL.y, r: calc.rC, s: 90, e: 180, ropePrefix: [post, BL] });
+        }
+      }
+
+      // 挑選距離滑鼠/手指目標最近的合法點
+      let best = null;
+      let minDist = Infinity;
+
+      for (const c of candidates) {
+        const pt = clampToSector(targetX, targetY, c.cx, c.cy, c.r, c.s, c.e);
+        const dist = Math.hypot(pt.x - targetX, pt.y - targetY);
+        if (dist < minDist - 1e-6) {
+          minDist = dist;
+          best = {
+            x: pt.x,
+            y: pt.y,
+            region: c.region,
+            rope: [...c.ropePrefix, pt]
+          };
+        }
+      }
+
+      return best || { x: post.x, y: -Math.min(R, 2), region: 'A', rope: [post, { x: post.x, y: -Math.min(R, 2) }] };
+    }
+
+    // =========================================================================
+    // 4. Canvas 響應式繪製引擎
+    // =========================================================================
+
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawScene();
+    }
+
+    /**
+     * 繪製世界座標中的扇形（startDeg 到 endDeg 為逆時針角度）
+     */
+    function drawWorldSector(cx, cy, radius, startDeg, endDeg, fillStyle, strokeStyle, isHighlighted) {
+      if (radius <= 0 || Math.abs(endDeg - startDeg) < 0.01) return;
+      const center = worldToScreen(cx, cy);
+      const rPx = radius * viewTransform.scale;
+      const startRad = -startDeg * (Math.PI / 180);
+      const endRad = -endDeg * (Math.PI / 180);
+      const anticlockwise = endDeg > startDeg;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(center.x, center.y);
+      ctx.arc(center.x, center.y, rPx, startRad, endRad, anticlockwise);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      ctx.lineWidth = isHighlighted ? 3.5 : 1.8;
+      ctx.strokeStyle = strokeStyle;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * 在扇形內部中央繪製標籤（區域名稱、角度與半徑）
+     */
+    function drawSectorLabel(cx, cy, radius, midDeg, text, bgColor, textColor) {
+      if (!state.showLabels || radius <= 0) return;
+      const dist = radius * 0.56;
+      const rad = midDeg * (Math.PI / 180);
+      const pos = worldToScreen(cx + dist * Math.cos(rad), cy + dist * Math.sin(rad));
+
+      ctx.save();
+      ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+      const metrics = ctx.measureText(text);
+      const padX = 7;
+      const boxW = metrics.width + padX * 2;
+      const boxH = 22;
+
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.roundRect(pos.x - boxW / 2, pos.y - boxH / 2, boxW, boxH, 6);
+      ctx.fill();
+      ctx.strokeStyle = textColor;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, pos.x, pos.y + 0.5);
+      ctx.restore();
+    }
+
+    /**
+     * 繪製背景淡綠色草地網格
+     */
+    function drawGrassGrid(width, height) {
+      ctx.fillStyle = '#ecfdf5';
+      ctx.fillRect(0, 0, width, height);
+
+      const step = viewTransform.scale * 2;
+      if (step < 10) return;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.12)';
+      ctx.lineWidth = 1;
+      const startX = viewTransform.originX % step;
+      const startY = viewTransform.originY % step;
+
+      for (let x = startX; x < width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = startY; y < height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * 繪製紅色綁繩木樁
+     */
+    function drawTiePost(wx, wy) {
+      const s = worldToScreen(wx, wy);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, state.dragTarget === 'post' ? 11 : 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#e11d48';
+      ctx.shadowColor = 'rgba(225, 29, 72, 0.35)';
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * 繪製整體場景（自動計算縮放比例，繪製扇形、圍欄、標示、木樁與小牛）
+     */
+    function drawScene() {
+      const width = canvasWrapper.clientWidth;
+      const height = canvasWrapper.clientHeight;
+      if (width <= 0 || height <= 0) return;
+
+      const { shape, L, W, S, R } = state;
+      const { d, type: tieType } = getTieInfo();
+      const calc = calculateAreas();
+
+      // 計算世界座標包圍盒，確保完整顯示圍欄與所有活動扇形
+      const fenceW = shape === 'triangle' ? S : L;
+      const fenceH = shape === 'triangle' ? S * Math.sqrt(3) * 0.5 : W;
+
+      let minX = Math.min(0, d - R, -calc.rC);
+      let maxX = Math.max(fenceW, d + R, fenceW + calc.rB);
+      let minY = Math.min(0, -R);
+      let maxY = Math.max(fenceH, tieType === 'edge' ? Math.max(fenceH, calc.rB, calc.rC) : Math.max(fenceH + calc.rC, R));
+
+      const padWorld = 1.6;
+      minX -= padWorld;
+      maxX += padWorld;
+      minY -= padWorld;
+      maxY += padWorld;
+
+      const worldW = maxX - minX;
+      const worldH = maxY - minY;
+      const scale = Math.min(width / worldW, height / worldH);
+
+      viewTransform.scale = scale;
+      viewTransform.originX = (width - worldW * scale) / 2 - minX * scale;
+      viewTransform.originY = (height - worldH * scale) / 2 + maxY * scale;
+
+      drawGrassGrid(width, height);
+
+      if (shape === 'triangle') {
+        drawTriangleScene(calc, d, tieType);
+      } else {
+        drawRectScene(calc, d, tieType);
+      }
+    }
+
+    /**
+     * 繪製長方形圍欄場景
+     */
+    function drawRectScene(calc, d, tieType) {
+      const { L, W, R, animProgress, highlightRegion } = state;
+      const BL = { x: 0, y: 0 };
+      const BR = { x: L, y: 0 };
+      const TL = { x: 0, y: W };
+      const TR = { x: L, y: W };
+      const post = { x: d, y: 0 };
+
+      // 動畫進度分段：0~0.6 為 A區、0.6~0.8 為 B區、0.8~1.0 為 C區
+      const pA = Math.min(1, animProgress / 0.6);
+      const pB = Math.max(0, Math.min(1, (animProgress - 0.6) / 0.2));
+      const pC = Math.max(0, Math.min(1, (animProgress - 0.8) / 0.2));
+
+      const hiA = highlightRegion === 'A';
+      const hiB = highlightRegion === 'B';
+      const hiC = highlightRegion === 'C';
+
+      const fillA = hiA ? 'rgba(52, 211, 153, 0.72)' : 'rgba(52, 211, 153, 0.42)';
+      const fillB = hiB ? 'rgba(251, 191, 36, 0.78)' : 'rgba(251, 191, 36, 0.48)';
+      const fillC = hiC ? 'rgba(56, 189, 248, 0.78)' : 'rgba(56, 189, 248, 0.48)';
+
+      let animCow = null;
+
+      if (tieType === 'left') {
+        const endA = 90 + 270 * pA;
+        drawWorldSector(BL.x, BL.y, R, 90, endA, fillA, '#059669', hiA);
+        if (calc.rB > 0 && pB > 0) drawWorldSector(BR.x, BR.y, calc.rB, 0, 90 * pB, fillB, '#d97706', hiB);
+        if (calc.rC > 0 && pC > 0) drawWorldSector(TL.x, TL.y, calc.rC, 90 - 90 * pC, 90, fillC, '#0284c7', hiC);
+
+        if (pA >= 1) drawSectorLabel(BL.x, BL.y, R, 225, `A區 270° (r=${R}m)`, 'rgba(255,255,255,0.9)', '#047857');
+        if (calc.rB > 0 && pB >= 1) drawSectorLabel(BR.x, BR.y, calc.rB, 45, `B區 90° (r=${calc.rB}m)`, 'rgba(255,255,255,0.9)', '#b45309');
+        if (calc.rC > 0 && pC >= 1) drawSectorLabel(TL.x, TL.y, calc.rC, 45, `C區 90° (r=${calc.rC}m)`, 'rgba(255,255,255,0.9)', '#0369a1');
+
+        if (state.animating) {
+          if (animProgress <= 0.6) {
+            const rad = endA * Math.PI / 180;
+            const pt = { x: BL.x + R * Math.cos(rad), y: BL.y + R * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [BL, pt] };
+          } else if (animProgress <= 0.8 && calc.rB > 0) {
+            const rad = (90 * pB) * Math.PI / 180;
+            const pt = { x: BR.x + calc.rB * Math.cos(rad), y: BR.y + calc.rB * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [BL, BR, pt] };
+          } else if (calc.rC > 0) {
+            const rad = (90 - 90 * pC) * Math.PI / 180;
+            const pt = { x: TL.x + calc.rC * Math.cos(rad), y: TL.y + calc.rC * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [BL, TL, pt] };
+          }
+        }
+      } else if (tieType === 'right') {
+        const endA = 180 + 270 * pA;
+        drawWorldSector(BR.x, BR.y, R, 180, endA, fillA, '#059669', hiA);
+        if (calc.rB > 0 && pB > 0) drawWorldSector(BL.x, BL.y, calc.rB, 180 - 90 * pB, 180, fillB, '#d97706', hiB);
+        if (calc.rC > 0 && pC > 0) drawWorldSector(TR.x, TR.y, calc.rC, 90, 90 + 90 * pC, fillC, '#0284c7', hiC);
+
+        if (pA >= 1) drawSectorLabel(BR.x, BR.y, R, 315, `A區 270° (r=${R}m)`, 'rgba(255,255,255,0.9)', '#047857');
+        if (calc.rB > 0 && pB >= 1) drawSectorLabel(BL.x, BL.y, calc.rB, 135, `B區 90° (r=${calc.rB}m)`, 'rgba(255,255,255,0.9)', '#b45309');
+        if (calc.rC > 0 && pC >= 1) drawSectorLabel(TR.x, TR.y, calc.rC, 135, `C區 90° (r=${calc.rC}m)`, 'rgba(255,255,255,0.9)', '#0369a1');
+
+        if (state.animating) {
+          if (animProgress <= 0.6) {
+            const rad = endA * Math.PI / 180;
+            const pt = { x: BR.x + R * Math.cos(rad), y: BR.y + R * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [BR, pt] };
+          } else if (animProgress <= 0.8 && calc.rB > 0) {
+            const rad = (180 - 90 * pB) * Math.PI / 180;
+            const pt = { x: BL.x + calc.rB * Math.cos(rad), y: BL.y + calc.rB * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [BR, BL, pt] };
+          } else if (calc.rC > 0) {
+            const rad = (90 + 90 * pC) * Math.PI / 180;
+            const pt = { x: TR.x + calc.rC * Math.cos(rad), y: TR.y + calc.rC * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [BR, TR, pt] };
+          }
+        }
+      } else {
+        const endA = 180 + 180 * pA;
+        drawWorldSector(post.x, post.y, R, 180, endA, fillA, '#059669', hiA);
+        if (calc.rB > 0 && pB > 0) drawWorldSector(BR.x, BR.y, calc.rB, 0, 90 * pB, fillB, '#d97706', hiB);
+        if (calc.rC > 0 && pC > 0) drawWorldSector(BL.x, BL.y, calc.rC, 180 - 90 * pC, 180, fillC, '#0284c7', hiC);
+
+        if (pA >= 1) drawSectorLabel(post.x, post.y, R, 270, `A區 180° (r=${R}m)`, 'rgba(255,255,255,0.9)', '#047857');
+        if (calc.rB > 0 && pB >= 1) drawSectorLabel(BR.x, BR.y, calc.rB, 45, `B區 90° (r=${calc.rB}m)`, 'rgba(255,255,255,0.9)', '#b45309');
+        if (calc.rC > 0 && pC >= 1) drawSectorLabel(BL.x, BL.y, calc.rC, 135, `C區 90° (r=${calc.rC}m)`, 'rgba(255,255,255,0.9)', '#0369a1');
+
+        if (state.animating) {
+          if (animProgress <= 0.6) {
+            const rad = endA * Math.PI / 180;
+            const pt = { x: post.x + R * Math.cos(rad), y: post.y + R * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [post, pt] };
+          } else if (animProgress <= 0.8 && calc.rB > 0) {
+            const rad = (90 * pB) * Math.PI / 180;
+            const pt = { x: BR.x + calc.rB * Math.cos(rad), y: BR.y + calc.rB * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [post, BR, pt] };
+          } else if (calc.rC > 0) {
+            const rad = (180 - 90 * pC) * Math.PI / 180;
+            const pt = { x: BL.x + calc.rC * Math.cos(rad), y: BL.y + calc.rC * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [post, BL, pt] };
+          }
+        }
+      }
+
+      // 繪製長方形圍欄本體
+      const sTL = worldToScreen(0, W);
+      const rectW = L * viewTransform.scale;
+      const rectH = W * viewTransform.scale;
+
+      ctx.save();
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      ctx.fillRect(sTL.x, sTL.y, rectW, rectH);
+      ctx.strokeRect(sTL.x, sTL.y, rectW, rectH);
+
+      // 圍欄中央標示
+      ctx.fillStyle = '#78350f';
+      ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('長方形牛舍圍欄', sTL.x + rectW / 2, sTL.y + rectH / 2 - 8);
+      ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#92400e';
+      ctx.fillText(`長 ${L}m × 寬 ${W}m`, sTL.x + rectW / 2, sTL.y + rectH / 2 + 12);
+
+      // 若綁在邊上，標示左右兩段距離
+      if (tieType === 'edge' && state.showLabels) {
+        const sLeftMid = worldToScreen(d / 2, 0);
+        const sRightMid = worldToScreen(d + (L - d) / 2, 0);
+        ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#be123c';
+        ctx.fillText(`${roundMath(d)}m`, sLeftMid.x, sLeftMid.y - 10);
+        ctx.fillText(`${roundMath(L - d)}m`, sRightMid.x, sRightMid.y - 10);
+      }
+      ctx.restore();
+
+      drawTiePost(post.x, post.y);
+
+      const cowInfo = animCow || clampCowAndGetRope(state.cow.x, state.cow.y);
+      drawRopeAndCow(cowInfo.rope, { x: cowInfo.x, y: cowInfo.y });
+    }
+
+    /**
+     * 繪製正三角形圍籬場景
+     */
+    function drawTriangleScene(calc, d, tieType) {
+      const { S, R, animProgress, highlightRegion } = state;
+      const { O, P1, P2 } = getTriangleVertices(S);
+      const post = { x: d, y: 0 };
+
+      const pA = Math.min(1, animProgress / 0.6);
+      const pB = Math.max(0, Math.min(1, (animProgress - 0.6) / 0.2));
+      const pC = Math.max(0, Math.min(1, (animProgress - 0.8) / 0.2));
+
+      const hiA = highlightRegion === 'A';
+      const hiB = highlightRegion === 'B';
+      const hiC = highlightRegion === 'C';
+
+      const fillA = hiA ? 'rgba(52, 211, 153, 0.72)' : 'rgba(52, 211, 153, 0.42)';
+      const fillB = hiB ? 'rgba(251, 191, 36, 0.78)' : 'rgba(251, 191, 36, 0.48)';
+      const fillC = hiC ? 'rgba(56, 189, 248, 0.78)' : 'rgba(56, 189, 248, 0.48)';
+
+      let animCow = null;
+
+      if (tieType === 'left') {
+        const endA = 60 + 300 * pA;
+        drawWorldSector(O.x, O.y, R, 60, endA, fillA, '#059669', hiA);
+        if (calc.rB > 0 && pB > 0) drawWorldSector(P1.x, P1.y, calc.rB, 0, 120 * pB, fillB, '#d97706', hiB);
+        if (calc.rC > 0 && pC > 0) drawWorldSector(P2.x, P2.y, calc.rC, 60 - 120 * pC, 60, fillC, '#0284c7', hiC);
+
+        if (pA >= 1) drawSectorLabel(O.x, O.y, R, 210, `A區 300° (r=${R}m)`, 'rgba(255,255,255,0.9)', '#047857');
+        if (calc.rB > 0 && pB >= 1) drawSectorLabel(P1.x, P1.y, calc.rB, 60, `B區 120° (r=${calc.rB}m)`, 'rgba(255,255,255,0.9)', '#b45309');
+        if (calc.rC > 0 && pC >= 1) drawSectorLabel(P2.x, P2.y, calc.rC, 0, `C區 120° (r=${calc.rC}m)`, 'rgba(255,255,255,0.9)', '#0369a1');
+
+        if (state.animating) {
+          if (animProgress <= 0.6) {
+            const rad = endA * Math.PI / 180;
+            const pt = { x: O.x + R * Math.cos(rad), y: O.y + R * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [O, pt] };
+          } else if (animProgress <= 0.8 && calc.rB > 0) {
+            const rad = (120 * pB) * Math.PI / 180;
+            const pt = { x: P1.x + calc.rB * Math.cos(rad), y: P1.y + calc.rB * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [O, P1, pt] };
+          } else if (calc.rC > 0) {
+            const rad = (60 - 120 * pC) * Math.PI / 180;
+            const pt = { x: P2.x + calc.rC * Math.cos(rad), y: P2.y + calc.rC * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [O, P2, pt] };
+          }
+        }
+      } else if (tieType === 'right') {
+        const endA = 180 + 300 * pA;
+        drawWorldSector(P1.x, P1.y, R, 180, endA, fillA, '#059669', hiA);
+        if (calc.rB > 0 && pB > 0) drawWorldSector(O.x, O.y, calc.rB, 180 - 120 * pB, 180, fillB, '#d97706', hiB);
+        if (calc.rC > 0 && pC > 0) drawWorldSector(P2.x, P2.y, calc.rC, 120, 120 + 120 * pC, fillC, '#0284c7', hiC);
+
+        if (pA >= 1) drawSectorLabel(P1.x, P1.y, R, 330, `A區 300° (r=${R}m)`, 'rgba(255,255,255,0.9)', '#047857');
+        if (calc.rB > 0 && pB >= 1) drawSectorLabel(O.x, O.y, calc.rB, 120, `B區 120° (r=${calc.rB}m)`, 'rgba(255,255,255,0.9)', '#b45309');
+        if (calc.rC > 0 && pC >= 1) drawSectorLabel(P2.x, P2.y, calc.rC, 180, `C區 120° (r=${calc.rC}m)`, 'rgba(255,255,255,0.9)', '#0369a1');
+
+        if (state.animating) {
+          if (animProgress <= 0.6) {
+            const rad = endA * Math.PI / 180;
+            const pt = { x: P1.x + R * Math.cos(rad), y: P1.y + R * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [P1, pt] };
+          } else if (animProgress <= 0.8 && calc.rB > 0) {
+            const rad = (180 - 120 * pB) * Math.PI / 180;
+            const pt = { x: O.x + calc.rB * Math.cos(rad), y: O.y + calc.rB * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [P1, O, pt] };
+          } else if (calc.rC > 0) {
+            const rad = (120 + 120 * pC) * Math.PI / 180;
+            const pt = { x: P2.x + calc.rC * Math.cos(rad), y: P2.y + calc.rC * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [P1, P2, pt] };
+          }
+        }
+      } else {
+        const endA = 180 + 180 * pA;
+        drawWorldSector(post.x, post.y, R, 180, endA, fillA, '#059669', hiA);
+        if (calc.rB > 0 && pB > 0) drawWorldSector(P1.x, P1.y, calc.rB, 0, 120 * pB, fillB, '#d97706', hiB);
+        if (calc.rC > 0 && pC > 0) drawWorldSector(O.x, O.y, calc.rC, 180 - 120 * pC, 180, fillC, '#0284c7', hiC);
+
+        if (pA >= 1) drawSectorLabel(post.x, post.y, R, 270, `A區 180° (r=${R}m)`, 'rgba(255,255,255,0.9)', '#047857');
+        if (calc.rB > 0 && pB >= 1) drawSectorLabel(P1.x, P1.y, calc.rB, 60, `B區 120° (r=${calc.rB}m)`, 'rgba(255,255,255,0.9)', '#b45309');
+        if (calc.rC > 0 && pC >= 1) drawSectorLabel(O.x, O.y, calc.rC, 120, `C區 120° (r=${calc.rC}m)`, 'rgba(255,255,255,0.9)', '#0369a1');
+
+        if (state.animating) {
+          if (animProgress <= 0.6) {
+            const rad = endA * Math.PI / 180;
+            const pt = { x: post.x + R * Math.cos(rad), y: post.y + R * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [post, pt] };
+          } else if (animProgress <= 0.8 && calc.rB > 0) {
+            const rad = (120 * pB) * Math.PI / 180;
+            const pt = { x: P1.x + calc.rB * Math.cos(rad), y: P1.y + calc.rB * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [post, P1, pt] };
+          } else if (calc.rC > 0) {
+            const rad = (180 - 120 * pC) * Math.PI / 180;
+            const pt = { x: O.x + calc.rC * Math.cos(rad), y: O.y + calc.rC * Math.sin(rad) };
+            animCow = { x: pt.x, y: pt.y, rope: [post, O, pt] };
+          }
+        }
+      }
+
+      // 繪製正三角形圍籬本體
+      const sO = worldToScreen(O.x, O.y);
+      const sP1 = worldToScreen(P1.x, P1.y);
+      const sP2 = worldToScreen(P2.x, P2.y);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sO.x, sO.y);
+      ctx.lineTo(sP1.x, sP1.y);
+      ctx.lineTo(sP2.x, sP2.y);
+      ctx.closePath();
+      ctx.fillStyle = '#f3e8ff';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#7e22ce';
+      ctx.stroke();
+
+      // 重心標示
+      const center = worldToScreen(S / 2, (S * Math.sqrt(3)) / 6);
+      ctx.fillStyle = '#581c87';
+      ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('正三角形圍籬', center.x, center.y - 6);
+      ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#7e22ce';
+      ctx.fillText(`邊長 ${S}m (內角60°)`, center.x, center.y + 11);
+
+      if (tieType === 'edge' && state.showLabels) {
+        const sLeftMid = worldToScreen(d / 2, 0);
+        const sRightMid = worldToScreen(d + (S - d) / 2, 0);
+        ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#be123c';
+        ctx.fillText(`${roundMath(d)}m`, sLeftMid.x, sLeftMid.y - 10);
+        ctx.fillText(`${roundMath(S - d)}m`, sRightMid.x, sRightMid.y - 10);
+      }
+      ctx.restore();
+
+      drawTiePost(post.x, post.y);
+
+      const cowInfo = animCow || clampCowAndGetRope(state.cow.x, state.cow.y);
+      drawRopeAndCow(cowInfo.rope, { x: cowInfo.x, y: cowInfo.y });
+    }
+
+    /**
+     * 繪製拉緊的繩子折線與小牛圖示
+     */
+    function drawRopeAndCow(ropePoints, cowPos) {
+      if (!ropePoints || ropePoints.length < 2) return;
+
+      ctx.save();
+      // 繪製繩子折線
+      ctx.beginPath();
+      ropePoints.forEach((pt, idx) => {
+        const s = worldToScreen(pt.x, pt.y);
+        if (idx === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+      });
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // 若繩子繞過轉角，在彎折處加上醒目黃色圓點提示
+      if (ropePoints.length > 2) {
+        for (let i = 1; i < ropePoints.length - 1; i++) {
+          const bend = worldToScreen(ropePoints[i].x, ropePoints[i].y);
+          ctx.beginPath();
+          ctx.arc(bend.x, bend.y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // 繪製小牛圓形徽章與圖示
+      const cowScreen = worldToScreen(cowPos.x, cowPos.y);
+      ctx.beginPath();
+      ctx.arc(cowScreen.x, cowScreen.y, 17, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = '#16a34a';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.font = '20px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🐄', cowScreen.x, cowScreen.y + 1);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. 介面更新與分步驟算式渲染
+    // =========================================================================
+
+    function updateUI() {
+      const { shape, L, W, S } = state;
+      const isTri = shape === 'triangle';
+
+      // 切換長方形 / 正三角形參數面板與按鈕樣式
+      document.getElementById('rectSlidersGroup').classList.toggle('hidden', isTri);
+      document.getElementById('triSlidersGroup').classList.toggle('hidden', !isTri);
+      document.getElementById('btnShapeRect').className = isTri
+        ? 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-emerald-700'
+        : 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-emerald-700 shadow-sm';
+      document.getElementById('btnShapeTri').className = isTri
+        ? 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-purple-700 shadow-sm'
+        : 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-purple-700';
+
+      // 動態設定綁繩位置滑桿上限
+      const edgeLen = isTri ? S : L;
+      sliderTie.max = edgeLen;
+      if (state.tiePos > edgeLen) {
+        state.tiePos = edgeLen;
+      }
+      sliderTie.value = state.tiePos;
+
+      const { d, type: tieType } = getTieInfo();
+      valTie.textContent = roundMath(d);
+      if (tieType === 'left') {
+        tiePosBadge.textContent = '(左下角)';
+      } else if (tieType === 'right') {
+        tiePosBadge.textContent = '(右下角)';
+      } else if (Math.abs(d - edgeLen / 2) < 0.01) {
+        tiePosBadge.textContent = '(底邊中點)';
+      } else {
+        tiePosBadge.textContent = `(底邊上：左${roundMath(d)}m／右${roundMath(edgeLen - d)}m)`;
+      }
+
+      // 動態設定繩長上限（避免扇形重疊或二次繞角）
+      let maxR;
+      if (isTri) {
+        maxR = tieType === 'edge'
+          ? Math.floor(Math.min(S + d, 2 * S - d))
+          : Math.floor(S * 1.5);
+      } else {
+        maxR = tieType === 'edge'
+          ? Math.floor(Math.min(d + W, (L - d) + W))
+          : (L + W);
+      }
+      sliderR.max = Math.max(2, maxR);
+      if (state.R > maxR) {
+        state.R = maxR;
+        sliderR.value = maxR;
+      }
+
+      if (tieType === 'edge') {
+        ropeLimitNote.textContent = isTri
+          ? '※ 綁在邊上時，繩長上限自動限制在不超過對面頂點範圍內（不重疊）。'
+          : '※ 綁在邊上時，繩長上限自動限制在不繞過上方第二轉角的範圍內。';
+      } else {
+        ropeLimitNote.textContent = isTri
+          ? '※ 為避免兩側繞角扇形互相重疊，正三角形繩長上限自動設為「邊長 × 1.5」。'
+          : '※ 為符合國小六年級課程範圍（扇形不重疊），繩長上限自動設為「長＋寬」。';
+      }
+
+      valL.textContent = state.L;
+      valW.textContent = state.W;
+      valS.textContent = state.S;
+      valR.textContent = state.R;
+
+      const calc = calculateAreas();
+
+      // 更新左上角圖例與下方觀念提示
+      if (tieType === 'edge') {
+        legendAText.innerHTML = 'A區：主要 <span class="text-emerald-700">1/2 圓 (180°)</span>';
+        legendBText.innerHTML = isTri
+          ? 'B區：繞過右下角 <span class="text-amber-700">1/3 圓 (120°)</span>'
+          : 'B區：繞過右下角 <span class="text-amber-700">1/4 圓 (90°)</span>';
+        legendCText.innerHTML = isTri
+          ? 'C區：繞過左下角 <span class="text-sky-700">1/3 圓 (120°)</span>'
+          : 'C區：繞過左下角 <span class="text-sky-700">1/4 圓 (90°)</span>';
+        document.getElementById('tipTitle').textContent = '📍 綁在邊上小撇步（為什麼主區域變成半圓？）';
+        document.getElementById('tipBody').innerHTML = isTri
+          ? `1. 當繩子綁在<strong>底邊上</strong>而不是角落時，圍籬牆面剛好擋住一半，所以牛在外面主要只能走出 <strong class="text-emerald-800">180°（<span class="math-frac"><span class="num">1</span><span class="den">2</span></span> 圓）</strong> 的大半圓。<br />
+             2. 若繩長超過到右頂點（${roundMath(S - d)}m）或左頂點（${roundMath(d)}m）的距離，多出的繩長就會繞過頂點，各掃出一個外角 <strong class="text-amber-800">120°（<span class="math-frac"><span class="num">1</span><span class="den">3</span></span> 圓）</strong> 的小扇形！`
+          : `1. 當繩子綁在<strong>長方形的邊上</strong>時，圍欄牆面剛好擋住平角 180°，所以牛在外面主要可以走出 <strong class="text-emerald-800">180°（<span class="math-frac"><span class="num">1</span><span class="den">2</span></span> 圓）</strong> 的大半圓。<br />
+             2. 若繩長超過到右轉角（${roundMath(L - d)}m）或左轉角（${roundMath(d)}m）的距離，多出來的繩子就會繞過轉角，掃出 <strong class="text-amber-800">90°（<span class="math-frac"><span class="num">1</span><span class="den">4</span></span> 圓）</strong> 的小扇形！`;
+      } else if (isTri) {
+        legendAText.innerHTML = 'A區：主要 <span class="text-emerald-700">5/6 圓 (300°)</span>';
+        legendBText.innerHTML = `B區：繞過${tieType === 'right' ? '左下角' : '右下角'} <span class="text-amber-700">1/3 圓 (120°)</span>`;
+        legendCText.innerHTML = 'C區：繞過上方角 <span class="text-sky-700">1/3 圓 (120°)</span>';
+        document.getElementById('tipTitle').textContent = '🏆 高手挑戰小撇步（正三角形圍籬怎麼算？）';
+        document.getElementById('tipBody').innerHTML = `
+          1. 正三角形每個內角是 <strong class="text-purple-800">60°</strong>，所以牛在外面主要可以走出 <strong class="text-emerald-800">360° − 60° = 300°（<span class="math-frac"><span class="num">5</span><span class="den">6</span></span> 圓）</strong> 的大扇形。<br />
+          2. 當<strong>繩長超過邊長</strong>時，繩子會同時繞過另外兩個角！因為三角形的外角是 <strong class="text-amber-800">180° − 60° = 120°（<span class="math-frac"><span class="num">1</span><span class="den">3</span></span> 圓）</strong>，多出來的繩子（<code class="bg-amber-100 px-1 rounded font-bold">繩長 − 邊長</code>）會在兩側各掃出一個 <span class="math-frac"><span class="num">1</span><span class="den">3</span></span> 圓！
+        `;
+      } else {
+        legendAText.innerHTML = 'A區：主要 <span class="text-emerald-700">3/4 圓</span>';
+        legendBText.innerHTML = 'B區：繞過長邊 <span class="text-amber-700">1/4 圓</span>';
+        legendCText.innerHTML = 'C區：繞過寬邊 <span class="text-sky-700">1/4 圓</span>';
+        document.getElementById('tipTitle').textContent = '解題關鍵小撇步（為什麼要分段算？）';
+        document.getElementById('tipBody').innerHTML = `
+          1. 因為圍欄本身占了 <strong class="text-amber-800">90°（<span class="math-frac"><span class="num">1</span><span class="den">4</span></span> 圓）</strong> 的空間，所以牛在外面主要可以走出 <strong class="text-emerald-800">270°（<span class="math-frac"><span class="num">3</span><span class="den">4</span></span> 圓）</strong> 的大扇形。<br />
+          2. 當<strong>繩子比圍欄的邊長還長</strong>時，繩子會被轉角卡住，多出來的那一段繩子（<code class="bg-amber-100 px-1 rounded font-bold">繩長 − 邊長</code>）就會變成新的半徑，再掃出一個 <strong class="text-amber-800">90°（<span class="math-frac"><span class="num">1</span><span class="den">4</span></span> 圓）</strong> 的小扇形！
+        `;
+      }
+
+      legendB.style.display = calc.rB > 0 ? 'flex' : 'none';
+      legendC.style.display = calc.rC > 0 ? 'flex' : 'none';
+
+      // 更新題型分類標籤
+      if (tieType === 'edge') {
+        const wrapCount = (calc.rB > 0 ? 1 : 0) + (calc.rC > 0 ? 1 : 0);
+        caseTag.textContent = wrapCount === 2
+          ? '📍 邊上綁繩：繞過左右兩角'
+          : (wrapCount === 1 ? '📍 邊上綁繩：繞過單側轉角' : '📍 邊上綁繩：半圓未繞角');
+        caseTag.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+      } else if (isTri) {
+        caseTag.textContent = calc.rB > 0 ? '🏆 高手挑戰：正三角形繞兩角' : '🔺 進階挑戰：正三角形未繞角';
+        caseTag.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800';
+      } else if (calc.rB > 0 && calc.rC > 0) {
+        caseTag.textContent = '挑戰型：繞過兩個轉角';
+        caseTag.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800';
+      } else if (calc.rB > 0 || calc.rC > 0) {
+        caseTag.textContent = '進階型：繞過一個轉角';
+        caseTag.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      } else {
+        caseTag.textContent = '基礎型：未繞過轉角';
+        caseTag.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+      }
+
+      // 生成分步驟算式 HTML
+      const fracA = tieType === 'edge'
+        ? '<span class="math-frac"><span class="num">1</span><span class="den">2</span></span>'
+        : (isTri
+          ? '<span class="math-frac"><span class="num">5</span><span class="den">6</span></span>'
+          : '<span class="math-frac"><span class="num">3</span><span class="den">4</span></span>');
+      const fracWrap = isTri
+        ? '<span class="math-frac"><span class="num">1</span><span class="den">3</span></span>'
+        : '<span class="math-frac"><span class="num">1</span><span class="den">4</span></span>';
+      const titleA = tieType === 'edge'
+        ? '1/2 圓 (180°)'
+        : (isTri ? '5/6 圓 (300°)' : '3/4 圓 (270°)');
+
+      let stepsHTML = `
+        <div class="step-card p-3 rounded-xl border-2 border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/70 transition cursor-pointer"
+             onmouseenter="setHighlight('A')" onmouseleave="setHighlight(null)" onclick="toggleHighlight('A')">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded-md">步驟 1｜A區：主要 ${titleA}</span>
+            <span class="text-sm font-black text-emerald-900">${calc.areaA} m²</span>
+          </div>
+          <div class="text-xs sm:text-sm text-slate-700 font-medium">
+            半徑 = <strong>${state.R}</strong> 公尺${tieType === 'edge' ? '（沿圍欄外側掃出半圓 180°）' : (isTri ? '（圓心角 360° − 60° = 300°）' : '')}
+          </div>
+          <div class="text-sm font-bold text-slate-800 mt-1">
+            ${state.R} × ${state.R} × 3.14 × ${fracA} ≈ <span class="text-emerald-700">${calc.areaA}</span>
+          </div>
+        </div>
+      `;
+
+      let stepNum = 2;
+      const sumParts = [calc.areaA];
+
+      if (calc.rB > 0) {
+        const subLenB = tieType === 'edge' ? roundMath(edgeLen - d) : (isTri ? state.S : state.L);
+        const labelBTitle = tieType === 'edge'
+          ? (isTri ? '繞過右下角 1/3 圓 (120°)' : '繞過右下角 1/4 圓 (90°)')
+          : (isTri ? `繞過${tieType === 'right' ? '左下角' : '右下角'} 1/3 圓 (120°)` : '繞過長邊的 1/4 圓');
+        stepsHTML += `
+          <div class="step-card p-3 rounded-xl border-2 border-amber-200 bg-amber-50/60 hover:bg-amber-100/70 transition cursor-pointer"
+               onmouseenter="setHighlight('B')" onmouseleave="setHighlight(null)" onclick="toggleHighlight('B')">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold text-amber-800 bg-amber-200/80 px-2 py-0.5 rounded-md">步驟 ${stepNum++}｜B區：${labelBTitle}</span>
+              <span class="text-sm font-black text-amber-900">${calc.areaB} m²</span>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-700 font-medium">
+              剩下繩長（新半徑）= ${state.R} − ${subLenB} = <strong>${calc.rB}</strong> 公尺
+            </div>
+            <div class="text-sm font-bold text-slate-800 mt-1">
+              ${calc.rB} × ${calc.rB} × 3.14 × ${fracWrap} ≈ <span class="text-amber-700">${calc.areaB}</span>
+            </div>
+          </div>
+        `;
+        sumParts.push(calc.areaB);
+      }
+
+      if (calc.rC > 0) {
+        const subLenC = tieType === 'edge' ? roundMath(d) : (isTri ? state.S : state.W);
+        const labelCTitle = tieType === 'edge'
+          ? (isTri ? '繞過左下角 1/3 圓 (120°)' : '繞過左下角 1/4 圓 (90°)')
+          : (isTri ? '繞過上方角 1/3 圓 (120°)' : '繞過寬邊的 1/4 圓');
+        stepsHTML += `
+          <div class="step-card p-3 rounded-xl border-2 border-sky-200 bg-sky-50/60 hover:bg-sky-100/70 transition cursor-pointer"
+               onmouseenter="setHighlight('C')" onmouseleave="setHighlight(null)" onclick="toggleHighlight('C')">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold text-sky-800 bg-sky-200/80 px-2 py-0.5 rounded-md">步驟 ${stepNum++}｜C區：${labelCTitle}</span>
+              <span class="text-sm font-black text-sky-900">${calc.areaC} m²</span>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-700 font-medium">
+              剩下繩長（新半徑）= ${state.R} − ${subLenC} = <strong>${calc.rC}</strong> 公尺
+            </div>
+            <div class="text-sm font-bold text-slate-800 mt-1">
+              ${calc.rC} × ${calc.rC} × 3.14 × ${fracWrap} ≈ <span class="text-sky-700">${calc.areaC}</span>
+            </div>
+          </div>
+        `;
+        sumParts.push(calc.areaC);
+      }
+
+      stepsContainer.innerHTML = stepsHTML;
+      totalFormula.textContent = sumParts.length > 1
+        ? `總面積 = ${sumParts.join(' + ')}`
+        : `總面積 = A區面積（繩子未超過圍欄邊長）`;
+      totalAreaDisplay.textContent = calc.total;
+
+      drawScene();
+    }
+
+    function setHighlight(region) {
+      state.highlightRegion = region;
+      drawScene();
+    }
+
+    function toggleHighlight(region) {
+      state.highlightRegion = state.highlightRegion === region ? null : region;
+      drawScene();
+    }
+
+    // =========================================================================
+    // 6. 預設題型與掃描動畫控制
+    // =========================================================================
+
+    function applyPreset(L, W, R, label, tiePos = 0) {
+      stopAnimation();
+      state.shape = 'rectangle';
+      state.L = L;
+      state.W = W;
+      state.tiePos = tiePos;
+      state.R = R;
+      sliderL.value = L;
+      sliderW.value = W;
+      sliderTie.max = L;
+      sliderTie.value = tiePos;
+      sliderR.max = tiePos > 0 && tiePos < L ? Math.floor(Math.min(tiePos + W, L - tiePos + W)) : (L + W);
+      sliderR.value = R;
+      state.animProgress = 1;
+      state.cow = { x: tiePos - R * 0.5, y: -R * 0.6 };
+      statusBadge.textContent = `已套用：${label}（長方形 ${L}×${W}m，繩長 ${R}m）`;
+      updateUI();
+    }
+
+    function applyTrianglePreset(S, R, label, tiePos = 0) {
+      stopAnimation();
+      state.shape = 'triangle';
+      state.S = S;
+      state.tiePos = tiePos;
+      state.R = R;
+      sliderS.value = S;
+      sliderTie.max = S;
+      sliderTie.value = tiePos;
+      sliderR.max = tiePos > 0 && tiePos < S ? Math.floor(Math.min(S + tiePos, 2 * S - tiePos)) : Math.floor(S * 1.5);
+      sliderR.value = R;
+      state.animProgress = 1;
+      state.cow = { x: tiePos - R * 0.5, y: -R * 0.55 };
+      statusBadge.textContent = `已套用：${label}（正三角形邊長 ${S}m，繩長 ${R}m）`;
+      updateUI();
+    }
+
+    function setTiePreset(posType) {
+      stopAnimation();
+      const edgeLen = state.shape === 'triangle' ? state.S : state.L;
+      if (posType === 'left') state.tiePos = 0;
+      else if (posType === 'mid') state.tiePos = edgeLen / 2;
+      else if (posType === 'right') state.tiePos = edgeLen;
+      state.animProgress = 1;
+      state.cow = { x: state.tiePos, y: -state.R * 0.7 };
+      statusBadge.textContent = `已移動綁繩點至：距左下角 ${state.tiePos} 公尺處`;
+      updateUI();
+    }
+
+    function setShape(newShape) {
+      if (state.shape === newShape) return;
+      if (newShape === 'triangle') {
+        applyTrianglePreset(state.S, Math.min(Math.floor(state.S * 1.5), Math.max(state.S + 3, 9)), '正三角形圍籬', 0);
+      } else {
+        applyPreset(state.L, state.W, Math.min(state.L + state.W, state.R), '長方形圍欄', 0);
+      }
+    }
+
+    function stopAnimation() {
+      if (state.animFrameId) {
+        cancelAnimationFrame(state.animFrameId);
+        state.animFrameId = null;
+      }
+      state.animating = false;
+    }
+
+    function playSweepAnimation() {
+      stopAnimation();
+      state.animating = true;
+      state.animProgress = 0;
+
+      const isTri = state.shape === 'triangle';
+      const calc = calculateAreas();
+      const rB = calc.rB;
+      const rC = calc.rC;
+      const isEdge = calc.tieType === 'edge';
+
+      // 依據有沒有轉角區決定結束進度
+      let endProgress = 0.6;
+      if (rB > 0) endProgress = 0.8;
+      if (rC > 0) endProgress = 1.0;
+
+      const durationMs = endProgress === 0.6 ? 2400 : (endProgress === 0.8 ? 3400 : 4200);
+      const startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        const ratio = Math.min(1, elapsed / durationMs);
+        state.animProgress = ratio * endProgress;
+
+        // 若沒有 B區但有 C區，跳過 0.6~0.8 的空白期
+        if (rB === 0 && rC > 0 && state.animProgress > 0.6 && state.animProgress < 0.8) {
+          state.animProgress = 0.8 + (state.animProgress - 0.6);
+        }
+
+        if (state.animProgress <= 0.6) {
+          statusBadge.textContent = isEdge
+            ? '動畫演示：正在掃描 A區（主要 1/2 圓，180°）...'
+            : (isTri ? '動畫演示：正在掃描 A區（主要 5/6 圓，300°）...' : '動畫演示：正在掃描 A區（主要 3/4 圓）...');
+        } else if (state.animProgress <= 0.8 && rB > 0) {
+          statusBadge.textContent = isTri
+            ? '動畫演示：繩子繞過轉角，掃描 B區（1/3 圓，120°）...'
+            : '動畫演示：繩子繞過轉角，掃描 B區（1/4 圓）...';
+        } else {
+          statusBadge.textContent = isTri
+            ? '動畫演示：繩子繞過另一轉角，掃描 C區（1/3 圓，120°）...'
+            : '動畫演示：繩子繞過另一轉角，掃描 C區（1/4 圓）...';
+        }
+
+        drawScene();
+
+        if (ratio < 1) {
+          state.animFrameId = requestAnimationFrame(tick);
+        } else {
+          state.animating = false;
+          state.animProgress = 1;
+          statusBadge.textContent = '動畫完成！可自由拖曳小牛體驗繩子拉緊效果';
+          drawScene();
+        }
+      }
+
+      state.animFrameId = requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 7. 滑鼠與觸控拖曳小牛事件
+    // =========================================================================
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function handlePointerDown(e) {
+      stopAnimation();
+      state.animProgress = 1;
+      state.isDragging = true;
+      const pos = getPointerPos(e);
+
+      // 判斷是否點擊到紅色綁繩木樁（僅限學習模式允許直接拖曳木樁）
+      const { d } = getTieInfo();
+      const postScreen = worldToScreen(d, 0);
+      const distToPost = Math.hypot(pos.x - postScreen.x, pos.y - postScreen.y);
+
+      if (state.mode === 'learn' && distToPost <= 18) {
+        state.dragTarget = 'post';
+        statusBadge.textContent = '正在移動紅色綁繩木樁（沿著圍欄底邊拖曳）...';
+        drawScene();
+        return;
+      }
+
+      state.dragTarget = 'cow';
+      const world = screenToWorld(pos.x, pos.y);
+      const info = clampCowAndGetRope(world.x, world.y);
+      state.cow = { x: info.x, y: info.y };
+      updateDragStatus(info.region);
+      drawScene();
+    }
+
+    function handlePointerMove(e) {
+      if (!state.isDragging) return;
+      if (e.cancelable) e.preventDefault();
+      const pos = getPointerPos(e);
+      const world = screenToWorld(pos.x, pos.y);
+
+      if (state.dragTarget === 'post') {
+        const edgeLen = state.shape === 'triangle' ? state.S : state.L;
+        const snapped = Math.round(Math.max(0, Math.min(edgeLen, world.x)) * 2) / 2;
+        if (snapped !== state.tiePos) {
+          state.tiePos = snapped;
+          statusBadge.textContent = `已移動綁繩點：距左下角 ${snapped} 公尺`;
+          updateUI();
+        }
+        return;
+      }
+
+      const info = clampCowAndGetRope(world.x, world.y);
+      state.cow = { x: info.x, y: info.y };
+      updateDragStatus(info.region);
+      drawScene();
+    }
+
+    function handlePointerUp() {
+      if (state.isDragging) {
+        state.isDragging = false;
+        state.dragTarget = null;
+        drawScene();
+      }
+    }
+
+    function updateDragStatus(region) {
+      const calc = calculateAreas();
+      const isEdge = calc.tieType === 'edge';
+      if (state.shape === 'triangle') {
+        if (region === 'A') {
+          statusBadge.textContent = `小牛在 A區（半徑 ${state.R}m 的 ${isEdge ? '1/2 圓' : '5/6 圓'}內）`;
+        } else if (region === 'B') {
+          statusBadge.textContent = `繩子卡在轉角！小牛進入 B區（新半徑 ${calc.rB}m，120°）`;
+        } else if (region === 'C') {
+          statusBadge.textContent = `繩子卡在轉角！小牛進入 C區（新半徑 ${calc.rC}m，120°）`;
+        }
+        return;
+      }
+
+      if (region === 'A') {
+        statusBadge.textContent = `小牛在 A區（半徑 ${state.R}m 的 ${isEdge ? '1/2 圓' : '3/4 圓'}內）`;
+      } else if (region === 'B') {
+        statusBadge.textContent = `繩子卡在轉角！小牛進入 B區（新半徑 ${calc.rB}m）`;
+      } else if (region === 'C') {
+        statusBadge.textContent = `繩子卡在轉角！小牛進入 C區（新半徑 ${calc.rC}m）`;
+      }
+    }
+
+    // =========================================================================
+    // 8. 隨堂小測驗邏輯
+    // =========================================================================
+
+    const quizPool = [
+      // 長方形題庫（含角落與邊上綁繩）
+      { shape: 'rectangle', L: 10, W: 8, R: 6, tiePos: 0 },   // 未繞角
+      { shape: 'rectangle', L: 12, W: 8, R: 8, tiePos: 0 },   // 剛好等於寬
+      { shape: 'rectangle', L: 10, W: 6, R: 8, tiePos: 0 },   // 繞過寬邊
+      { shape: 'rectangle', L: 8, W: 10, R: 10, tiePos: 0 },  // 繞過長邊
+      { shape: 'rectangle', L: 8, W: 6, R: 10, tiePos: 0 },   // 繞過兩角
+      { shape: 'rectangle', L: 6, W: 4, R: 8, tiePos: 0 },    // 繞過兩角
+      { shape: 'rectangle', L: 10, W: 6, R: 8, tiePos: 5 },   // 綁在長邊中點，繞過兩角
+      { shape: 'rectangle', L: 12, W: 6, R: 8, tiePos: 4 },   // 綁在長邊偏心 (左4右8)，僅繞左側
+      // 正三角形挑戰題庫（皆設計為可整除之有限小數）
+      { shape: 'triangle', S: 6, R: 6, tiePos: 0 },           // 三角形未繞角 (94.2)
+      { shape: 'triangle', S: 6, R: 9, tiePos: 0 },           // 三角形繞兩角 (230.79)
+      { shape: 'triangle', S: 9, R: 12, tiePos: 0 },          // 三角形繞兩角 (395.64)
+      { shape: 'triangle', S: 6, R: 6, tiePos: 3 },           // 三角形底邊中點，繞過兩角
+      { shape: 'triangle', S: 12, R: 15, tiePos: 0 }          // 三角形繞兩角 (607.59)
+    ];
+    let lastQuizObj = null;
+
+    function setQuizFilter(filter) {
+      state.quizFilter = filter;
+      const map = { all: 'qFilterAll', rectangle: 'qFilterRect', triangle: 'qFilterTri' };
+      Object.entries(map).forEach(([key, id]) => {
+        const btn = document.getElementById(id);
+        if (key === filter) {
+          btn.className = key === 'triangle'
+            ? 'flex-1 py-1.5 px-2 rounded-lg transition bg-white text-purple-700 shadow-sm'
+            : 'flex-1 py-1.5 px-2 rounded-lg transition bg-white text-indigo-700 shadow-sm';
+        } else {
+          btn.className = 'flex-1 py-1.5 px-2 rounded-lg transition text-slate-600 hover:text-slate-900';
+        }
+      });
+      generateNewQuiz();
+    }
+
+    function generateNewQuiz() {
+      stopAnimation();
+      const filtered = state.quizFilter === 'all'
+        ? quizPool
+        : quizPool.filter(item => item.shape === state.quizFilter);
+
+      let q;
+      do {
+        q = filtered[Math.floor(Math.random() * filtered.length)];
+      } while (filtered.length > 1 && q === lastQuizObj);
+      lastQuizObj = q;
+
+      state.shape = q.shape;
+      state.tiePos = q.tiePos || 0;
+      const isEdge = state.tiePos > 0 && state.tiePos < (q.shape === 'triangle' ? q.S : q.L);
+
+      if (q.shape === 'triangle') {
+        state.S = q.S;
+        state.R = q.R;
+        const posText = isEdge
+          ? `圍籬底邊上（距離左下角 <strong>${state.tiePos} 公尺</strong>、右下角 <strong>${q.S - state.tiePos} 公尺</strong>的紅點處）`
+          : `圍籬的其中一個頂點（紅點處）`;
+        document.getElementById('quizQuestionBox').innerHTML = `
+          <span class="inline-block mb-1.5 px-2 py-0.5 rounded-md text-xs font-extrabold bg-purple-100 text-purple-800">🏆 高手挑戰題｜正三角形圍籬</span><br />
+          農場裡有一個邊長 <strong class="text-purple-700">${q.S} 公尺</strong> 的<strong>正三角形</strong>羊舍圍籬。
+          農夫用一條長 <strong class="text-emerald-700">${q.R} 公尺</strong> 的繩子，把牛綁在${posText}。<br />
+          請問這頭牛在圍籬外<strong>最多可以吃到多少平方公尺</strong>的草？
+        `;
+      } else {
+        state.L = q.L;
+        state.W = q.W;
+        state.R = q.R;
+        const posText = isEdge
+          ? `長邊上（距離左下角 <strong>${state.tiePos} 公尺</strong>、右下角 <strong>${q.L - state.tiePos} 公尺</strong>的紅點處）`
+          : `圍欄的其中一個角落（紅點處）`;
+        document.getElementById('quizQuestionBox').innerHTML = `
+          <span class="inline-block mb-1.5 px-2 py-0.5 rounded-md text-xs font-extrabold bg-emerald-100 text-emerald-800">⬜ 基礎・進階題｜長方形圍欄</span><br />
+          農場裡有一個長 <strong class="text-indigo-700">${q.L} 公尺</strong>、寬 <strong class="text-indigo-700">${q.W} 公尺</strong> 的長方形牛舍圍欄。
+          農夫用一條長 <strong class="text-emerald-700">${q.R} 公尺</strong> 的繩子，把一頭牛綁在${posText}。<br />
+          請問這頭牛在圍欄外<strong>最多可以吃到多少平方公尺</strong>的草？
+        `;
+      }
+
+      state.animProgress = 1;
+      state.cow = { x: state.tiePos - q.R * 0.45, y: -q.R * 0.6 };
+      state.quizAnswered = false;
+
+      const input = document.getElementById('quizInput');
+      input.value = '';
+      input.focus();
+
+      const feedback = document.getElementById('quizFeedback');
+      feedback.classList.add('hidden');
+
+      statusBadge.textContent = '測驗模式：可拖曳小牛觀察區域，再算出總面積！';
+      updateUI();
+    }
+
+    function checkQuizAnswer() {
+      const inputVal = parseFloat(document.getElementById('quizInput').value);
+      const feedback = document.getElementById('quizFeedback');
+      const calc = calculateAreas();
+
+      feedback.classList.remove(
+        'hidden',
+        'bg-emerald-50', 'text-emerald-900', 'border-emerald-200',
+        'bg-rose-50', 'text-rose-900', 'border-rose-200',
+        'bg-amber-50', 'text-amber-900', 'border-amber-200'
+      );
+      feedback.classList.add('border');
+
+      if (Number.isNaN(inputVal)) {
+        feedback.classList.add('bg-amber-50', 'text-amber-900', 'border-amber-200');
+        feedback.innerHTML = '⚠️ 請先輸入一個數字再檢查答案喔！';
+        return;
+      }
+
+      // 允許 0.1 以內的四捨五入誤差
+      if (Math.abs(inputVal - calc.total) <= 0.1) {
+        if (!state.quizAnswered) {
+          state.quizScore += 1;
+          state.quizAnswered = true;
+          document.getElementById('quizScore').textContent = state.quizScore;
+        }
+        feedback.classList.add('bg-emerald-50', 'text-emerald-900', 'border-emerald-200');
+        feedback.innerHTML = `🎉 <strong>答對了！太棒了！</strong><br />正確總面積為 <strong>${calc.total} 平方公尺</strong>。點擊「🎲 換一題」繼續挑戰吧！`;
+      } else {
+        feedback.classList.add('bg-rose-50', 'text-rose-900', 'border-rose-200');
+        feedback.innerHTML = `💪 <strong>再檢查看看喔！</strong>你輸入的是 ${inputVal} m²，可以點「💡 看提示」檢查每一段扇形的半徑與圓心角。`;
+      }
+    }
+
+    function showQuizHint() {
+      const calc = calculateAreas();
+      const feedback = document.getElementById('quizFeedback');
+      feedback.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-200', 'bg-rose-50', 'text-rose-900', 'border-rose-200');
+      feedback.classList.add('border', 'bg-amber-50', 'text-amber-900', 'border-amber-200');
+
+      let hintLines = [];
+      const isEdge = calc.tieType === 'edge';
+      if (state.shape === 'triangle') {
+        if (isEdge) {
+          hintLines.push(`• <strong>A區（1/2 圓）</strong>：綁在底邊上，外面是半圓 180° → ${state.R} × ${state.R} × 3.14 × 1/2`);
+          if (calc.rB > 0) hintLines.push(`• <strong>B區（1/3 圓）</strong>：繞過右下角，剩餘繩長 ${state.R} − ${calc.distRight} = ${calc.rB}m → ${calc.rB} × ${calc.rB} × 3.14 × 1/3`);
+          if (calc.rC > 0) hintLines.push(`• <strong>C區（1/3 圓）</strong>：繞過左下角，剩餘繩長 ${state.R} − ${calc.distLeft} = ${calc.rC}m → ${calc.rC} × ${calc.rC} × 3.14 × 1/3`);
+        } else {
+          hintLines.push(`• <strong>A區（5/6 圓）</strong>：正三角形內角 60°，外面是 300°（5/6 圓）→ ${state.R} × ${state.R} × 3.14 × 5/6`);
+          if (calc.rB > 0) {
+            hintLines.push(`• <strong>B區與 C區（各為 1/3 圓）</strong>：繩子比邊長多出 ${state.R} − ${state.S} = ${calc.rB}m，外角為 120°（1/3 圓），左右兩側各有一個 → ${calc.rB} × ${calc.rB} × 3.14 × 1/3 × 2`);
+          } else {
+            hintLines.push(`• 繩長 ${state.R}m 沒有超過邊長 ${state.S}m，所以只有 A區喔！`);
+          }
+        }
+      } else {
+        if (isEdge) {
+          hintLines.push(`• <strong>A區（1/2 圓）</strong>：綁在長邊上，外面是半圓 180° → ${state.R} × ${state.R} × 3.14 × 1/2`);
+          if (calc.rB > 0) hintLines.push(`• <strong>B區（1/4 圓）</strong>：繞過右下角，剩餘繩長 ${state.R} − ${calc.distRight} = ${calc.rB}m → ${calc.rB} × ${calc.rB} × 3.14 × 1/4`);
+          if (calc.rC > 0) hintLines.push(`• <strong>C區（1/4 圓）</strong>：繞過左下角，剩餘繩長 ${state.R} − ${calc.distLeft} = ${calc.rC}m → ${calc.rC} × ${calc.rC} × 3.14 × 1/4`);
+        } else {
+          hintLines.push(`• <strong>A區（3/4 圓）</strong>：半徑是 ${state.R}m → ${state.R} × ${state.R} × 3.14 × 3/4`);
+          if (calc.rB > 0) {
+            hintLines.push(`• <strong>B區（1/4 圓）</strong>：繩子比長邊多出 ${state.R} − ${state.L} = ${calc.rB}m → ${calc.rB} × ${calc.rB} × 3.14 × 1/4`);
+          }
+          if (calc.rC > 0) {
+            hintLines.push(`• <strong>C區（1/4 圓）</strong>：繩子比寬邊多出 ${state.R} − ${state.W} = ${calc.rC}m → ${calc.rC} × ${calc.rC} × 3.14 × 1/4`);
+          }
+          if (calc.rB === 0 && calc.rC === 0) {
+            hintLines.push(`• 繩長 ${state.R}m 沒有超過長邊或寬邊，所以只有 A區喔！`);
+          }
+        }
+      }
+
+      feedback.innerHTML = `<strong>💡 解題提示：</strong><br />${hintLines.join('<br />')}`;
+    }
+
+    /**
+     * 切換「探索與解題」與「隨堂小測驗」模式
+     */
+    function switchMode(newMode) {
+      state.mode = newMode;
+      const isQuiz = newMode === 'quiz';
+
+      document.getElementById('controlPanel').classList.toggle('hidden', isQuiz);
+      document.getElementById('mathStepsCard').classList.toggle('hidden', isQuiz);
+      document.getElementById('quizCard').classList.toggle('hidden', !isQuiz);
+
+      document.getElementById('btnModeLearn').className = isQuiz
+        ? 'px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all text-slate-600 hover:text-slate-900'
+        : 'px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all bg-white text-emerald-700 shadow-sm';
+      document.getElementById('btnModeQuiz').className = isQuiz
+        ? 'px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all bg-white text-indigo-700 shadow-sm'
+        : 'px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+
+      if (isQuiz) {
+        generateNewQuiz();
+      } else {
+        statusBadge.textContent = '目前狀態：自由探索中';
+        updateUI();
+      }
+    }
+
+    // 滑桿監聽
+    sliderL.addEventListener('input', () => {
+      stopAnimation();
+      state.L = parseInt(sliderL.value, 10);
+      state.animProgress = 1;
+      updateUI();
+    });
+    sliderW.addEventListener('input', () => {
+      stopAnimation();
+      state.W = parseInt(sliderW.value, 10);
+      state.animProgress = 1;
+      updateUI();
+    });
+    sliderS.addEventListener('input', () => {
+      stopAnimation();
+      state.S = parseInt(sliderS.value, 10);
+      state.animProgress = 1;
+      updateUI();
+    });
+    sliderTie.addEventListener('input', () => {
+      stopAnimation();
+      state.tiePos = parseFloat(sliderTie.value);
+      state.animProgress = 1;
+      updateUI();
+    });
+    sliderR.addEventListener('input', () => {
+      stopAnimation();
+      state.R = parseInt(sliderR.value, 10);
+      state.animProgress = 1;
+      updateUI();
+    });
+
+    toggleLabels.addEventListener('change', () => {
+      state.showLabels = toggleLabels.checked;
+      drawScene();
+    });
+
+    // 按鈕監聽
+    document.getElementById('btnAnimate').addEventListener('click', playSweepAnimation);
+    document.getElementById('btnResetView').addEventListener('click', () => {
+      stopAnimation();
+      state.animProgress = 1;
+      statusBadge.textContent = '已顯示完整吃草活動區域';
+      drawScene();
+    });
+
+    document.getElementById('btnModeLearn').addEventListener('click', () => switchMode('learn'));
+    document.getElementById('btnModeQuiz').addEventListener('click', () => switchMode('quiz'));
+
+    document.getElementById('btnCheckQuiz').addEventListener('click', checkQuizAnswer);
+    document.getElementById('btnHintQuiz').addEventListener('click', showQuizHint);
+    document.getElementById('btnNextQuiz').addEventListener('click', generateNewQuiz);
+    document.getElementById('quizInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkQuizAnswer();
+    });
+
+    // 畫布滑鼠與觸控事件
+    canvas.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('mousemove', handlePointerMove);
+    window.addEventListener('mouseup', handlePointerUp);
+
+    canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+    window.addEventListener('touchmove', handlePointerMove, { passive: false });
+    window.addEventListener('touchend', handlePointerUp);
+
+    // 視窗縮放自動重繪
+    window.addEventListener('resize', resizeCanvas);
+
+    // 初始啟動
+    window.onload = function () {
+      resizeCanvas();
+      updateUI();
+    };
+  </script>
+</body>
+</html>
