@@ -1,0 +1,2723 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>六年級數學互動教學：扇形面積拼湊大師</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 自訂拼湊進度滑桿樣式 */
+    input[type="range"].morph-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #bae6fd 0%, #38bdf8 50%, #0284c7 100%);
+      outline: none;
+    }
+    input[type="range"].morph-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0284c7;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].morph-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 標題區 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center text-xl font-black shadow-sm">
+          ◔
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black text-slate-800 leading-tight">
+            六年級數學｜扇形面積拼湊大師
+          </h1>
+          <p class="text-xs font-semibold text-slate-500">
+            割補法與重疊相減法・圓周率以 3.14 計算
+          </p>
+        </div>
+      </div>
+
+      <!-- 音效、挑戰與重置控制 -->
+      <div class="flex items-center gap-2">
+        <button id="modeSwitchBtn" onclick="toggleChallengeMode()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-sm active:scale-95 transition">
+          <span id="modeSwitchIcon">🎯</span>
+          <span id="modeSwitchLabel">自我挑戰</span>
+        </button>
+        <div id="masteryBadge" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span>🏆</span>
+          <span id="masteryText">已完成 0 / 15 題</span>
+        </div>
+        <button id="soundToggleBtn" onclick="toggleSound()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="切換音效">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline" id="soundLabel">音效開</span>
+        </button>
+        <button id="resetProblemBtn" onclick="resetCurrentProblem()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <span>↺</span>
+          <span class="hidden sm:inline">重設本題</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 單題翻頁導覽列（一頁一題）與可展開題目目錄 -->
+    <div id="teachingNavBar" class="relative max-w-7xl mx-auto px-4 sm:px-6 pb-3">
+      <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-1.5">
+        <button id="prevProblemBtn" onclick="prevProblem()" class="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-slate-200 shadow-sm disabled:opacity-40 disabled:pointer-events-none active:scale-95 transition shrink-0">
+          <span>◀</span>
+          <span class="hidden sm:inline">上一題</span>
+        </button>
+
+        <button id="problemPickerBtn" onclick="toggleProblemDrawer()" class="flex-1 min-w-0 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 shadow-sm transition">
+          <span id="pageCounterText" class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-xs font-black shrink-0">第 1 / 15 題</span>
+          <span id="currentProblemPickerTitle" class="text-xs sm:text-sm font-black text-slate-800 truncate">題目 2-①・太極圖形</span>
+          <span id="currentProblemDoneBadge" class="hidden shrink-0 w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] font-black flex items-center justify-center">✓</span>
+          <span id="pickerArrow" class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-black shrink-0">📂 右側選單</span>
+        </button>
+
+        <button id="nextProblemBtn" onclick="nextProblem()" class="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-sky-600 hover:bg-sky-700 text-white shadow-sm disabled:opacity-40 disabled:pointer-events-none active:scale-95 transition shrink-0">
+          <span class="hidden sm:inline">下一題</span>
+          <span>▶</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 右側固定滑出題目選單（展開時不推動版面，完全不影響左側動畫播放） -->
+  <aside id="problemDrawer" data-open="false" class="fixed top-0 right-0 z-40 h-full w-80 sm:w-96 max-w-[88vw] bg-white/95 backdrop-blur-md border-l border-slate-200 shadow-2xl flex flex-col transform translate-x-full pointer-events-none transition-transform duration-300 ease-out" aria-label="右側題目選單">
+    <!-- 選單頂部標題列 -->
+    <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/90">
+      <div>
+        <h2 class="text-sm font-black text-slate-800 flex items-center gap-1.5">
+          <span>📂</span>
+          <span>題目目錄選單</span>
+        </h2>
+        <p class="text-[11px] font-semibold text-slate-500 mt-0.5">右側展開，不遮擋左側拼湊動畫</p>
+      </div>
+      <button onclick="toggleProblemDrawer(false)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-200 border border-slate-200 text-xs font-black text-slate-600 transition">
+        ✕ 收合
+      </button>
+    </div>
+
+    <!-- 分類篩選列 -->
+    <div class="px-4 py-3 border-b border-slate-100 bg-white">
+      <div id="categoryFilters" class="flex flex-wrap items-center gap-1.5">
+        <button onclick="setCategory('all')" data-cat="all" class="cat-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-white transition">全部 (15)</button>
+        <button onclick="setCategory('textbook')" data-cat="textbook" class="cat-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">第 104-105 頁 (4)</button>
+        <button onclick="setCategory('textbook2')" data-cat="textbook2" class="cat-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">第 106-107 頁 (7)</button>
+        <button onclick="setCategory('classic')" data-cat="classic" class="cat-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">經典延伸 (4)</button>
+      </div>
+    </div>
+
+    <!-- 可捲動題目列表 -->
+    <div id="problemTabs" class="flex-1 overflow-y-auto p-3.5 grid grid-cols-2 gap-2 content-start">
+      <!-- 由 JS 動態產生題目目錄按鈕 -->
+    </div>
+
+    <!-- 選單底部進度列 -->
+    <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs font-bold">
+      <span class="text-emerald-700" id="masteryTextMobile">已完成 0 / 15 題</span>
+      <span class="text-slate-400">支援 ← / → 鍵換題</span>
+    </div>
+  </aside>
+
+  <!-- 主要互動教學區 -->
+  <main id="teachingMain" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- 左側：互動幾何畫布與動畫控制 -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <!-- 題目敘述卡片 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-2.5">
+        <div class="flex items-start gap-3">
+          <span id="problemBadge" class="shrink-0 w-8 h-8 rounded-xl bg-sky-600 text-white font-black text-sm flex items-center justify-center shadow-sm">①</span>
+          <h2 id="problemQuestion" class="text-base sm:text-lg font-black text-slate-800 leading-snug">
+            題目載入中...
+          </h2>
+        </div>
+        <div class="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-amber-900">
+          <span class="text-base leading-none mt-0.5">💡</span>
+          <p id="problemHint" class="font-medium"></p>
+        </div>
+      </div>
+
+      <!-- 互動圖形畫布與電子白板 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col gap-4">
+        <!-- 工具列：參考線開關 + 白板畫筆 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-bold text-slate-600">
+            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="toggleLabels" type="checkbox" checked onchange="renderDiagram()" class="w-4 h-4 accent-sky-600 rounded" />
+              <span>顯示尺寸</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="toggleGuideCircle" type="checkbox" checked onchange="renderDiagram()" class="w-4 h-4 accent-sky-600 rounded" />
+              <span>角度／參考輔助</span>
+            </label>
+          </div>
+
+          <!-- 電子白板畫筆工具 -->
+          <div class="flex items-center gap-1.5">
+            <button id="penToggleBtn" onclick="togglePenMode()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              ✏️ 畫筆：關
+            </button>
+            <div id="penColorPalette" class="hidden flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+              <button onclick="setPenColor('#ef4444')" class="w-5 h-5 rounded-full bg-red-500 ring-2 ring-white hover:scale-110 transition" title="紅色"></button>
+              <button onclick="setPenColor('#2563eb')" class="w-5 h-5 rounded-full bg-blue-600 ring-2 ring-white hover:scale-110 transition" title="藍色"></button>
+              <button onclick="setPenColor('#f59e0b')" class="w-5 h-5 rounded-full bg-amber-500 ring-2 ring-white hover:scale-110 transition" title="橘色"></button>
+              <button onclick="clearDrawing()" class="px-2 py-0.5 text-[11px] font-bold text-slate-600 hover:text-rose-600">清除</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 題目 7 專屬：一題多解思路切換列（僅在題目 7 顯示） -->
+        <div id="p7MethodBar" class="hidden bg-orange-50/90 border border-orange-200 rounded-xl p-2.5 space-y-2 fade-in">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-orange-900">✨ 題目 7 一題多解・切換解題思路：</span>
+            <span class="text-[11px] font-bold text-orange-700">圖解與右側算式將同步更新</span>
+          </div>
+          <div id="p7MethodButtons" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <!-- 左側控制面板 + 右側 SVG 舞台與畫筆疊層 -->
+        <div class="flex flex-col sm:flex-row items-stretch gap-2.5">
+          <!-- 左側：拼湊動畫與手動滑桿控制面板（高度與右側圖形完全切齊，內部元件緊湊置中） -->
+          <div class="sm:w-44 md:w-48 shrink-0 bg-sky-50/80 border border-sky-200 rounded-2xl p-3.5 flex flex-col justify-center gap-3.5">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-black text-sky-900">🧩 動態拼湊進度</span>
+                <span id="morphPercentText" class="text-base sm:text-lg font-black text-sky-600 leading-none">0%</span>
+              </div>
+              <div class="space-y-1">
+                <input id="morphSlider" type="range" min="0" max="100" value="0" oninput="onSliderInput(this.value)" class="morph-slider w-full" />
+                <div class="flex justify-between text-[10px] font-bold text-sky-700/70">
+                  <span>0%</span>
+                  <span>50%</span>
+                  <span>100%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2 pt-2 border-t border-sky-200/70">
+              <button id="playAnimBtn" onclick="toggleMorphAnimation()" class="w-full px-3 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-black shadow-sm active:scale-95 transition">
+                ▶ 播放拼湊動畫
+              </button>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="setMorphDirect(0)" class="px-2 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition">
+                  還原
+                </button>
+                <button onclick="setMorphDirect(100)" class="px-2 py-2 rounded-xl bg-white hover:bg-slate-100 text-sky-700 border border-sky-200 text-xs font-bold transition">
+                  直接拼好
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側：SVG 舞台 + 畫筆疊層 -->
+          <div id="stageContainer" class="relative flex-1 min-w-0 aspect-[4/3] max-h-[380px] bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden flex items-center justify-center select-none">
+            <svg id="geometrySvg" viewBox="-160 -130 320 260" class="w-full h-full" aria-label="互動幾何圖形"></svg>
+            <canvas id="drawCanvas" class="absolute inset-0 w-full h-full pointer-events-none touch-none"></canvas>
+            <div id="mergedStatusTag" class="hidden absolute top-3 right-3 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-black shadow-md pop-in">
+              ✨ 已拼合完成！
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側：三步驟互動引導解題區 -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <!-- 步驟 1：判斷拼湊形狀或解題策略 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs font-black flex items-center justify-center shrink-0">1</span>
+          <h3 id="step1Title" class="text-sm sm:text-base font-black text-slate-800">拼起來可以組成幾分之幾的圓？</h3>
+        </div>
+        <div id="fractionOptions" class="grid grid-cols-2 gap-2"></div>
+        <div id="step1Feedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold fade-in"></div>
+      </div>
+
+      <!-- 步驟 2：辨識關鍵尺寸（半徑／邊長／面積） -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-black flex items-center justify-center shrink-0">2</span>
+          <h3 id="step2Title" class="text-sm sm:text-base font-black text-slate-800">確認關鍵尺寸</h3>
+        </div>
+        <p id="radiusPrompt" class="text-xs sm:text-sm font-medium text-slate-600"></p>
+        <div id="radiusOptions" class="grid grid-cols-3 gap-2"></div>
+        <div id="step2Feedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold fade-in"></div>
+      </div>
+
+      <!-- 步驟 3：計算對答案與逐步算式 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center shrink-0">3</span>
+            <h3 class="text-sm sm:text-base font-black text-slate-800">列式計算並對答案</h3>
+          </div>
+          <button id="showFormulaBtn" onclick="revealNextFormulaStep()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black transition shrink-0">
+            👀 逐步看算式
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="answerInput" type="number" step="0.01" placeholder="輸入你的答案..." onkeydown="if(event.key==='Enter') checkUserAnswer()" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm sm:text-base font-black text-slate-800 focus:outline-none focus:border-emerald-500 transition" />
+          <span id="answerUnitLabel" class="text-xs sm:text-sm font-bold text-slate-500 shrink-0">平方公分</span>
+          <button onclick="checkUserAnswer()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-sm active:scale-95 transition shrink-0">
+            核對
+          </button>
+        </div>
+
+        <div id="step3Feedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold fade-in"></div>
+
+        <!-- 逐步算式顯示區 -->
+        <div id="formulaStepsContainer" class="space-y-2"></div>
+
+        <!-- 解題重點筆記 -->
+        <div id="keyTakeawayBox" class="hidden rounded-xl bg-sky-50 border border-sky-200 p-3.5 space-y-1 fade-in">
+          <div class="text-xs font-black text-sky-800">📌 老師的解題小秘訣</div>
+          <p id="keyTakeawayText" class="text-xs sm:text-sm font-medium text-sky-950 leading-relaxed"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 🎯 自我挑戰模式主畫面 -->
+  <section id="challengeMain" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- 挑戰開始設定頁 -->
+    <div id="challengeStartView" class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 text-center max-w-2xl mx-auto fade-in">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white text-3xl flex items-center justify-center shadow-md mb-4">
+        🎯
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-black text-slate-800">六年級扇形面積・自我挑戰</h2>
+      <p class="text-sm sm:text-base text-slate-600 mt-2">
+        系統將從 15 種課本與經典圖形（含太極、剪弓形、圓減正方形、葉片形、四瓣花、動動腦等）中隨機抽取 <strong class="text-sky-700">5 題</strong>，並自動變換尺寸數字！
+      </p>
+
+      <!-- 選擇作答方式 -->
+      <div class="mt-6 text-left bg-slate-50 rounded-2xl p-4 border border-slate-200">
+        <div class="text-xs font-black text-slate-500 uppercase tracking-wider mb-2.5">選擇挑戰模式</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="selectQuizInputMode('choice')" id="modeChoiceBtn" class="p-3.5 rounded-xl border-2 border-sky-500 bg-sky-50 text-left transition">
+            <div class="font-black text-sky-900 text-sm sm:text-base">⚡ 四選一快答模式</div>
+            <div class="text-xs text-slate-600 mt-0.5">適合課堂快速驗收與平板點擊</div>
+          </button>
+          <button onclick="selectQuizInputMode('input')" id="modeInputBtn" class="p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-left transition">
+            <div class="font-black text-slate-800 text-sm sm:text-base">✏️ 填空計算模式</div>
+            <div class="text-xs text-slate-600 mt-0.5">自己列式計算輸入，挑戰實力！</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <button onclick="startChallengeRound()" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white font-black text-base shadow-md active:scale-95 transition">
+          🚀 開始 5 題挑戰
+        </button>
+        <button onclick="toggleChallengeMode()" class="px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          返回互動教學
+        </button>
+      </div>
+    </div>
+
+    <!-- 挑戰進行中畫面 -->
+    <div id="challengeActiveView" class="hidden space-y-4 fade-in">
+      <!-- 頂部狀態列：題號、進度條、分數、連勝 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+          <span id="quizProgressBadge" class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 font-black text-sm">第 1 / 5 題</span>
+          <div class="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div id="quizProgressBar" class="h-full bg-gradient-to-r from-sky-500 to-blue-600 rounded-full transition-all duration-300" style="width: 20%"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-black">
+            🔥 連勝：<span id="quizStreak">0</span>
+          </div>
+          <div class="px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-black">
+            ⭐ 分數：<span id="quizScore">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 題目與圖形雙欄卡片 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 左：題目圖形 -->
+        <div class="lg:col-span-6 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span id="quizTypeTag" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-black border border-indigo-100">題型標籤</span>
+            <span class="text-xs font-semibold text-slate-400">圓周率以 3.14 計算</span>
+          </div>
+          <div class="relative w-full aspect-[4/3] bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden">
+            <svg id="quizSvg" viewBox="-160 -130 320 260" class="w-full h-full max-h-[340px]" aria-label="挑戰題目圖形"></svg>
+          </div>
+          <!-- 答題後才顯示的動態拼湊解析滑桿 -->
+          <div id="quizMorphBox" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2 fade-in">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-sky-800">👀 拖曳看看拼湊解析：</span>
+              <button onclick="animateQuizMorph()" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">▶ 播放拼湊</button>
+            </div>
+            <input id="quizMorphSlider" type="range" min="0" max="100" value="0" oninput="onQuizMorphInput(this.value)" class="morph-slider w-full" />
+          </div>
+        </div>
+
+        <!-- 右：作答與解析區 -->
+        <div class="lg:col-span-6 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <h3 id="quizQuestionText" class="text-base sm:text-lg font-black text-slate-800 leading-snug">
+              題目載入中...
+            </h3>
+
+            <!-- 四選一作答區 -->
+            <div id="quizChoiceArea" class="grid grid-cols-2 gap-3"></div>
+
+            <!-- 填空作答區 -->
+            <div id="quizInputArea" class="hidden space-y-3">
+              <div class="flex items-center gap-2">
+                <input id="quizTextInput" type="number" step="0.01" placeholder="輸入計算結果..." class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-300 text-base font-black text-slate-800 focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter') submitQuizInputAnswer()" />
+                <span id="quizInputUnit" class="text-sm font-bold text-slate-500 shrink-0">平方公分</span>
+              </div>
+              <button id="quizSubmitInputBtn" onclick="submitQuizInputAnswer()" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm shadow-sm transition">
+                送出答案
+              </button>
+            </div>
+
+            <!-- 即時作答回饋與算式解析 -->
+            <div id="quizFeedbackBox" class="hidden rounded-2xl p-4 border space-y-2 fade-in">
+              <div id="quizFeedbackTitle" class="font-black text-base"></div>
+              <div id="quizFeedbackFormula" class="text-sm font-bold text-slate-700 bg-white/80 rounded-xl p-3 border border-slate-200/80"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+            <button onclick="abortChallengeToStart()" class="text-xs font-bold text-slate-500 hover:text-slate-700 px-3 py-2 rounded-lg hover:bg-slate-100 transition">
+              放棄本回合
+            </button>
+            <button id="quizNextBtn" onclick="nextChallengeQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-sm transition">
+              下一題 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 挑戰結算成績單 -->
+    <div id="challengeResultView" class="hidden bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 max-w-2xl mx-auto text-center fade-in">
+      <div id="resultStars" class="text-4xl mb-2">⭐⭐⭐</div>
+      <h2 id="resultTitle" class="text-2xl sm:text-3xl font-black text-slate-800">挑戰完成！</h2>
+      <p id="resultSubtitle" class="text-sm text-slate-600 mt-1"></p>
+
+      <div class="grid grid-cols-3 gap-3 my-6">
+        <div class="bg-sky-50 border border-sky-100 rounded-2xl p-3">
+          <div class="text-xs font-bold text-sky-700">總得分</div>
+          <div id="resultScoreNum" class="text-2xl font-black text-sky-900 mt-0.5">0</div>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
+          <div class="text-xs font-bold text-emerald-700">答對題數</div>
+          <div id="resultCorrectNum" class="text-2xl font-black text-emerald-900 mt-0.5">0 / 5</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3">
+          <div class="text-xs font-bold text-amber-700">最高連勝</div>
+          <div id="resultMaxStreak" class="text-2xl font-black text-amber-900 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- 逐題回顧列表 -->
+      <div id="resultReviewList" class="text-left space-y-2 mb-6 max-h-64 overflow-y-auto pr-1"></div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button onclick="startChallengeRound()" class="px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm shadow-sm transition">
+          🔄 再挑戰一回合
+        </button>
+        <button onclick="toggleChallengeMode()" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          📖 回到互動教學
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 輕量提示吐司（取代 alert） -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full bg-slate-900 text-white text-sm font-bold shadow-lg"></div>
+
+  <script>
+    /* =========================================================================
+       1. 題庫資料定義（共 15 題：課本 p.104-105 共 4 題 + 課本 p.106-107 共 7 題 + 經典延伸 4 題）
+       ========================================================================= */
+    const PROBLEMS = [
+      {
+        id: 'p2_1',
+        category: 'textbook',
+        tabLabel: '題目 2-①',
+        tabSub: '太極圖形',
+        badge: '①',
+        question: '下圖大圓直徑是 20 公分，鋪色部分的面積大約是多少平方公分？',
+        hint: '想想看，把左下角凸出來的小半圓旋轉補到右上角缺口，可以組成幾分之幾的圓呢？',
+        step1Title: '拼起來可以組成幾分之幾的圓？',
+        mergedLabel: '1/2 圓（半圓）',
+        fractionOptions: [
+          { label: '1/4 圓', value: '1/4' },
+          { label: '1/2 圓', value: '1/2' },
+          { label: '3/4 圓', value: '3/4' },
+          { label: '1 個完整的圓', value: '1' }
+        ],
+        correctFraction: '1/2',
+        fractionExplain: '答對了！左下小半圓旋轉 180° 剛好填滿右上缺口，變成完美的 1/2 圓！',
+        step2Title: '大圓的半徑是多少？',
+        radiusPrompt: '圖中標示的 20 公分是「直徑」，那半徑是多少公分？',
+        radiusOptions: [
+          { label: '5 公分', value: '5' },
+          { label: '10 公分', value: '10' },
+          { label: '20 公分', value: '20' }
+        ],
+        correctRadius: '10',
+        radiusExplain: '沒錯！半徑 ＝ 直徑 ÷ 2 ＝ 20 ÷ 2 ＝ 10 公分。',
+        answer: 157,
+        formulaSteps: [
+          { title: '① 先算出大圓半徑', expr: '20 ÷ 2 ＝ 10（公分）' },
+          { title: '② 計算 1/2 圓面積', expr: '10 × 10 × 3.14 ÷ 2 ＝ 157（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 157 平方公分' }
+        ],
+        takeaway: '太極圖形的鋪色與空白完全對稱！只要把凸出的小半圓轉 180° 補進凹槽，就能直接用 1/2 圓面積公式計算。'
+      },
+      {
+        id: 'p2_2',
+        category: 'textbook',
+        tabLabel: '題目 2-②',
+        tabSub: '同心半圓',
+        badge: '②',
+        question: '下圖大圓直徑 20 公分、小圓半徑 5 公分，鋪色部分的面積大約是多少平方公分？',
+        hint: '把下半部的小半圓繞著圓心旋轉 180°，看看它會不會剛好卡進上半部的白色缺口！',
+        step1Title: '拼起來可以組成幾分之幾的圓？',
+        mergedLabel: '1/2 圓（半圓）',
+        fractionOptions: [
+          { label: '1/4 圓', value: '1/4' },
+          { label: '1/2 圓', value: '1/2' },
+          { label: '3/4 圓', value: '3/4' },
+          { label: '1 個完整的圓', value: '1' }
+        ],
+        correctFraction: '1/2',
+        fractionExplain: '太棒了！下半部小半圓剛好補滿上半部洞口，拼成 1 個完整的 1/2 圓！',
+        step2Title: '拼成半圓後的半徑是多少？',
+        radiusPrompt: '拼合後變成大圓的半圓，大圓直徑是 20 公分，半徑是多少？',
+        radiusOptions: [
+          { label: '5 公分', value: '5' },
+          { label: '10 公分', value: '10' },
+          { label: '15 公分', value: '15' }
+        ],
+        correctRadius: '10',
+        radiusExplain: '正確！大圓半徑是 20 ÷ 2 ＝ 10 公分，小圓半徑 5 公分用來確認大小剛好吻合。',
+        answer: 157,
+        formulaSteps: [
+          { title: '① 求大圓半徑', expr: '20 ÷ 2 ＝ 10（公分）' },
+          { title: '② 計算 1/2 圓面積', expr: '10 × 10 × 3.14 ÷ 2 ＝ 157（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 157 平方公分' }
+        ],
+        takeaway: '遇到同心圓或圓環缺口時，不用分別加減小圓，先觀察有沒有大小相同的小半圓可以「補洞」，計算快又不容易錯！'
+      },
+      {
+        id: 'p3',
+        category: 'textbook',
+        tabLabel: '題目 3',
+        tabSub: '正方形雙扇形',
+        badge: '3',
+        question: '下圖邊長 40 公分的正方形內，鋪色部分的面積大約是多少平方公分？',
+        hint: '正方形對角線把直角分成兩個 45°！把兩個 45° 扇形拼在一起，會變成幾度呢？',
+        step1Title: '兩個 45° 扇形拼起來是幾分之幾的圓？',
+        mergedLabel: '1/4 圓（90°）',
+        fractionOptions: [
+          { label: '1/8 圓', value: '1/8' },
+          { label: '1/4 圓', value: '1/4' },
+          { label: '1/2 圓', value: '1/2' },
+          { label: '1 個完整的圓', value: '1' }
+        ],
+        correctFraction: '1/4',
+        fractionExplain: '答對了！45° ＋ 45° ＝ 90°，90° ÷ 360° ＝ 1/4 圓！',
+        step2Title: '扇形的半徑是多少公分？',
+        radiusPrompt: '注意看扇形的直邊長度，剛好等於正方形的邊長，是多少公分？',
+        radiusOptions: [
+          { label: '20 公分', value: '20' },
+          { label: '40 公分', value: '40' },
+          { label: '80 公分', value: '80' }
+        ],
+        correctRadius: '40',
+        radiusExplain: '沒錯！這題的 40 公分直接就是扇形的「半徑」，不用除以 2 喔！',
+        answer: 1256,
+        formulaSteps: [
+          { title: '① 確認合併圓心角', expr: '45° ＋ 45° ＝ 90°（＝ 1/4 圓）' },
+          { title: '② 計算 1/4 圓面積', expr: '40 × 40 × 3.14 ÷ 4 ＝ 1256（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 1256 平方公分' }
+        ],
+        takeaway: '正方形的對角線會把 90° 平分成兩個 45°，將兩個相同半徑的 45° 扇形拼合，就是一個 1/4 圓！'
+      },
+      {
+        id: 'p4_bonus',
+        category: 'textbook',
+        tabLabel: '做做看',
+        tabSub: '正三角形三扇形',
+        badge: '做',
+        question: '下圖邊長 20 公分的正三角形內有三個相同扇形，鋪色部分的面積大約是多少平方公分？',
+        hint: '正三角形每個內角都是 60°，把三個 60° 扇形集中到同一個圓心，合起來是多少度？',
+        step1Title: '三個 60° 扇形拼起來是幾分之幾的圓？',
+        mergedLabel: '1/2 圓（180°）',
+        fractionOptions: [
+          { label: '1/4 圓', value: '1/4' },
+          { label: '1/3 圓', value: '1/3' },
+          { label: '1/2 圓', value: '1/2' },
+          { label: '1 個完整的圓', value: '1' }
+        ],
+        correctFraction: '1/2',
+        fractionExplain: '答對了！三角形內角和是 180°（60°×3），剛好拼成一個 1/2 圓！',
+        step2Title: '每個扇形的半徑是多少公分？',
+        radiusPrompt: '兩個扇形在邊長 20 公分的中點相接，所以扇形半徑是多少？',
+        radiusOptions: [
+          { label: '5 公分', value: '5' },
+          { label: '10 公分', value: '10' },
+          { label: '20 公分', value: '20' }
+        ],
+        correctRadius: '10',
+        radiusExplain: '沒錯！半徑 ＝ 邊長 ÷ 2 ＝ 20 ÷ 2 ＝ 10 公分。',
+        answer: 157,
+        formulaSteps: [
+          { title: '① 求半徑與圓心角總和', expr: '20 ÷ 2 ＝ 10（公分）；60° × 3 ＝ 180°（1/2 圓）' },
+          { title: '② 計算 1/2 圓面積', expr: '10 × 10 × 3.14 ÷ 2 ＝ 157（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 157 平方公分' }
+        ],
+        takeaway: '任意三角形三個內角加起來都是 180°，所以只要三個角落的扇形半徑相等，拼起來永遠都是 1/2 圓！'
+      },
+      {
+        id: 'p106_4',
+        category: 'textbook2',
+        tabLabel: '題目 4',
+        tabSub: '正方形減 1/4 圓',
+        badge: '4',
+        question: '右圖邊長 20 公分的正方形內，藍色部分的面積大約是多少平方公分？',
+        hint: '白色部分是一個半徑 20 公分的 1/4 圓！拖曳滑桿把白色 1/4 圓移開看看。',
+        step1Title: '藍色部分要用哪個算式概念來求？',
+        mergedLabel: '正方形 － 1/4 圓',
+        fractionOptions: [
+          { label: '正方形 － 1/4 圓', value: 'sq_minus_q' },
+          { label: '正方形 － 1/2 圓', value: 'sq_minus_h' },
+          { label: '1/4 圓 － 正方形', value: 'q_minus_sq' },
+          { label: '正方形 ＋ 1/4 圓', value: 'sq_plus_q' }
+        ],
+        correctFraction: 'sq_minus_q',
+        fractionExplain: '答對了！用整個正方形面積減掉白色的 1/4 圓，剩下的就是藍色部分！',
+        step2Title: '正方形邊長與 1/4 圓半徑各是多少？',
+        radiusPrompt: '觀察圖中標示，白色 1/4 圓的半徑和正方形邊長一樣，都是多少公分？',
+        radiusOptions: [
+          { label: '10 公分', value: '10' },
+          { label: '20 公分', value: '20' },
+          { label: '40 公分', value: '40' }
+        ],
+        correctRadius: '20',
+        radiusExplain: '沒錯！正方形邊長是 20 公分，1/4 圓的半徑也是 20 公分。',
+        answer: 86,
+        formulaSteps: [
+          { title: '① 計算正方形面積', expr: '20 × 20 ＝ 400（平方公分）' },
+          { title: '② 計算白色 1/4 圓面積', expr: '20 × 20 × 3.14 ÷ 4 ＝ 314（平方公分）' },
+          { title: '③ 相減求藍色面積', expr: '400 － 314 ＝ 86（平方公分）' }
+        ],
+        takeaway: '遇到「角落彎彎的剩餘面積」，直接用「大圖形（正方形）－ 空白扇形（1/4 圓）」最快又準確！'
+      },
+      {
+        id: 'p106_5',
+        category: 'textbook2',
+        tabLabel: '題目 5',
+        tabSub: '1/4 圓剪三角形',
+        badge: '5',
+        question: '將一張半徑 10 公分的 1/4 圓色紙，剪掉一個底和高都是 10 公分的等腰直角三角形後，剩下的面積大約是多少平方公分？',
+        hint: '拖曳滑桿模擬用剪刀剪掉白色三角形！剩下的藍條（弓形）剛好就是 1/4 圓減三角形。',
+        step1Title: '剩下的藍色弓形怎麼計算？',
+        mergedLabel: '1/4 圓 － 等腰直角三角形',
+        fractionOptions: [
+          { label: '1/4 圓 － 三角形', value: 'q_minus_tri' },
+          { label: '1/2 圓 － 三角形', value: 'h_minus_tri' },
+          { label: '正方形 － 1/4 圓', value: 'sq_minus_q' },
+          { label: '三角形 － 1/4 圓', value: 'tri_minus_q' }
+        ],
+        correctFraction: 'q_minus_tri',
+        fractionExplain: '答對了！用原本的 1/4 圓面積減掉剪下來的等腰直角三角形面積！',
+        step2Title: '等腰直角三角形的面積是多少？',
+        radiusPrompt: '底和高都是 10 公分的三角形，面積＝底 × 高 ÷ 2，是多少平方公分？',
+        radiusOptions: [
+          { label: '25 平方公分', value: '25' },
+          { label: '50 平方公分', value: '50' },
+          { label: '100 平方公分', value: '100' }
+        ],
+        correctRadius: '50',
+        radiusExplain: '沒錯！10 × 10 ÷ 2 ＝ 50（平方公分）。',
+        answer: 28.5,
+        formulaSteps: [
+          { title: '① 計算 1/4 圓面積', expr: '10 × 10 × 3.14 ÷ 4 ＝ 78.5（平方公分）' },
+          { title: '② 計算剪掉的三角形面積', expr: '10 × 10 ÷ 2 ＝ 50（平方公分）' },
+          { title: '③ 相減求剩下的面積', expr: '78.5 － 50 ＝ 28.5（平方公分）' }
+        ],
+        takeaway: '這塊「弓形」其實就是「半片葉子」！記住「1/4 圓 － 直角三角形 ＝ 半片葉子」，兩倍就是一整片葉子（28.5×2＝57）喔！'
+      },
+      {
+        id: 'p106_do1',
+        category: 'textbook2',
+        tabLabel: '做做看 ①',
+        tabSub: '3/4 圓面積',
+        badge: '做1',
+        question: '下圖半徑 20 公分的圓形挖掉一個直角扇形，鋪色部分的面積大約是多少平方公分？',
+        hint: '圓心角直角是 90°（1/4 圓），整個圓減掉 1/4 圓，剩下的鋪色部分是幾分之幾圓呢？',
+        step1Title: '鋪色部分是幾分之幾的圓？',
+        mergedLabel: '3/4 圓（270°）',
+        fractionOptions: [
+          { label: '1/4 圓', value: '1/4' },
+          { label: '1/2 圓', value: '1/2' },
+          { label: '3/4 圓', value: '3/4' },
+          { label: '1 個完整的圓', value: '1' }
+        ],
+        correctFraction: '3/4',
+        fractionExplain: '答對了！1 － 1/4 ＝ 3/4 圓（圓心角 270°）！',
+        step2Title: '這個 3/4 圓的半徑是多少？',
+        radiusPrompt: '從圓心到圓周的線段標示 20 公分，這就是半徑還是直徑？',
+        radiusOptions: [
+          { label: '半徑 10 公分', value: '10' },
+          { label: '半徑 20 公分', value: '20' },
+          { label: '半徑 40 公分', value: '40' }
+        ],
+        correctRadius: '20',
+        radiusExplain: '沒錯！20 公分是從圓心出發的「半徑」。',
+        answer: 942,
+        formulaSteps: [
+          { title: '① 先算出完整圓面積', expr: '20 × 20 × 3.14 ＝ 1256（平方公分）' },
+          { title: '② 乘以 3/4（或減掉 1/4 圓 314）', expr: '1256 × 3/4 ＝ 942（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 942 平方公分' }
+        ],
+        takeaway: '遇到缺一角的圓，可以直接算「完整圓 × 3/4」，或用「完整圓 － 1/4 圓」，兩種算法結果都一樣！'
+      },
+      {
+        id: 'p106_do2',
+        category: 'textbook2',
+        tabLabel: '做做看 ②',
+        tabSub: '圓減內接正方形',
+        badge: '做2',
+        question: '下圖半徑 5 公分的圓內有一個白色正方形，鋪色部分的面積大約是多少平方公分？',
+        hint: '把中間的白色菱形（正方形）看成兩個大三角形，或用「對角線 × 對角線 ÷ 2」就能算出白色面積！',
+        step1Title: '鋪色部分要用什麼方法計算？',
+        mergedLabel: '圓面積 － 內接正方形面積',
+        fractionOptions: [
+          { label: '圓面積 － 正方形面積', value: 'c_minus_sq' },
+          { label: '正方形面積 － 圓面積', value: 'sq_minus_c' },
+          { label: '1/2 圓 － 三角形', value: 'h_minus_tri' },
+          { label: '圓面積 ÷ 2', value: 'c_div_2' }
+        ],
+        correctFraction: 'c_minus_sq',
+        fractionExplain: '答對了！用整個圓面積減掉中間白色正方形（菱形）的面積！',
+        step2Title: '中間白色正方形的對角線有多長？',
+        radiusPrompt: '圓的半徑是 5 公分，白色正方形的對角線剛好等於圓的「直徑」，是多少公分？',
+        radiusOptions: [
+          { label: '5 公分', value: '5' },
+          { label: '10 公分', value: '10' },
+          { label: '20 公分', value: '20' }
+        ],
+        correctRadius: '10',
+        radiusExplain: '沒錯！直徑 ＝ 5 × 2 ＝ 10 公分，正方形面積 ＝ 10 × 10 ÷ 2 ＝ 50 平方公分！',
+        answer: 28.5,
+        formulaSteps: [
+          { title: '① 計算完整圓面積', expr: '5 × 5 × 3.14 ＝ 78.5（平方公分）' },
+          { title: '② 計算白色正方形面積（直徑 10）', expr: '10 × 10 ÷ 2 ＝ 50（平方公分）' },
+          { title: '③ 相減求鋪色面積', expr: '78.5 － 50 ＝ 28.5（平方公分）' }
+        ],
+        takeaway: '圓裡面的正方形不知道邊長沒關係！把它切開成 2 個底是直徑、高是半徑的三角形，或直接用「直徑 × 直徑 ÷ 2」就搞定！'
+      },
+      {
+        id: 'p9_leaf',
+        category: 'textbook2',
+        tabLabel: '題目 6',
+        tabSub: '正方形葉片形',
+        badge: '6',
+        question: '用 2 個 1/4 圓的扇形合起來拼成邊長 10 公分的正方形，重疊的深綠色葉片面積大約是多少平方公分？',
+        hint: '葉片是由「左下」和「右上」兩個 1/4 圓重疊而成的！拖曳滑桿看看兩個 1/4 圓比正方形多出哪一塊？',
+        step1Title: '葉片形可以用哪個方法求面積？',
+        mergedLabel: '兩個 1/4 圓重疊 － 正方形',
+        fractionOptions: [
+          { label: '兩個 1/4 圓 － 正方形', value: 'leaf_sub' },
+          { label: '正方形 － 1/2 圓', value: 'sq_sub' },
+          { label: '1/4 圓 ＋ 三角形', value: 'q_add' },
+          { label: '直接算 1/2 圓', value: '1/2' }
+        ],
+        correctFraction: 'leaf_sub',
+        fractionExplain: '答對了！兩個 1/4 圓合起來就是「1/2 圓」，扣掉整個正方形，剩下的剛好就是重疊的葉片！',
+        step2Title: '兩個 1/4 圓的半徑是多少？',
+        radiusPrompt: '觀察葉片的弧線，1/4 圓的半徑就是正方形的邊長，是多少公分？',
+        radiusOptions: [
+          { label: '5 公分', value: '5' },
+          { label: '10 公分', value: '10' },
+          { label: '20 公分', value: '20' }
+        ],
+        correctRadius: '10',
+        radiusExplain: '沒錯！兩個 1/4 圓的半徑都等於正方形的邊長 10 公分。',
+        answer: 57,
+        formulaSteps: [
+          { title: '① 算兩個 1/4 圓（＝半圓）', expr: '10 × 10 × 3.14 ÷ 2 ＝ 157（平方公分）' },
+          { title: '② 扣掉正方形面積', expr: '157 －（10 × 10）＝ 57（平方公分）' },
+          { title: '③ 寫出答數（速記：邊長×邊長×0.57）', expr: '答：大約 57 平方公分' }
+        ],
+        takeaway: '「葉片形」是六年級最經典的「重疊相減法」！兩個 1/4 圓相加剛好把正方形蓋滿一次、葉片蓋了兩次，所以用「半圓面積 － 正方形面積」就能一秒求出葉片面積！'
+      },
+      {
+        id: 'p107_7',
+        category: 'textbook2',
+        tabLabel: '題目 7',
+        tabSub: '四瓣花形（4半圓）',
+        badge: '7',
+        question: '用 4 個 1/2 圓的扇形合起來拼成邊長 4 公分的正方形，重疊的深橘色四瓣花面積大約是多少平方公分？',
+        hint: '跟葉片形一樣是重疊原理！拖曳滑桿把 4 個半圓拉開再蓋回去，4 個半圓合起來是幾個圓呢？',
+        step1Title: '重疊的四瓣花面積要怎麼計算？',
+        mergedLabel: '4 個半圓（2 個圓）－ 正方形',
+        fractionOptions: [
+          { label: '2 個完整圓 － 正方形', value: '2c_minus_sq' },
+          { label: '1 個完整圓 － 正方形', value: '1c_minus_sq' },
+          { label: '正方形 － 1 個圓', value: 'sq_minus_1c' },
+          { label: '4 個圓 － 正方形', value: '4c_minus_sq' }
+        ],
+        correctFraction: '2c_minus_sq',
+        fractionExplain: '答對了！4 個 1/2 圓合起來就是 2 個完整的圓，減掉正方形就剩下重疊的 4 片花瓣！',
+        step2Title: '每個 1/2 圓的半徑是多少公分？',
+        radiusPrompt: '正方形邊長 4 公分剛好是半圓的「直徑」，那半徑是多少公分？',
+        radiusOptions: [
+          { label: '1 公分', value: '1' },
+          { label: '2 公分', value: '2' },
+          { label: '4 公分', value: '4' }
+        ],
+        correctRadius: '2',
+        radiusExplain: '沒錯！半徑 ＝ 4 ÷ 2 ＝ 2 公分，別誤把邊長 4 直接當半徑囉！',
+        answer: 9.12,
+        formulaSteps: [
+          { title: '① 求半圓半徑並算 4 個半圓（＝2 個圓）', expr: '4 ÷ 2 ＝ 2；2 × 2 × 3.14 × 2 ＝ 25.12（平方公分）' },
+          { title: '② 計算正方形面積', expr: '4 × 4 ＝ 16（平方公分）' },
+          { title: '③ 相減求四瓣花面積', expr: '25.12 － 16 ＝ 9.12（平方公分）' }
+        ],
+        takeaway: '四瓣花形是「4 個半圓重疊」，剛好蓋滿正方形一次、花瓣蓋了兩次！用「2 個圓 － 正方形」就能快速算出答案！'
+      },
+      {
+        id: 'p107_brain',
+        category: 'textbook2',
+        tabLabel: '動動腦',
+        tabSub: '三圖一樣大嗎？',
+        badge: '腦',
+        unit: '平方公尺',
+        question: '想想看，下圖三個邊長都是 10 公尺的正方形，鋪色部分的面積都一樣大嗎？各是多少平方公尺？',
+        hint: '拖曳滑桿看看圖 ② 的兩個白半圓、圖 ③ 的四個白 1/4 圓合起來會變成什麼！',
+        step1Title: '這三個圖形的鋪色面積都一樣大嗎？',
+        mergedLabel: '三圖都等於「正方形 － 1 個圓」',
+        fractionOptions: [
+          { label: '都一樣大（都是正方形減 1 圓）', value: 'all_same' },
+          { label: '圖 ① 最大', value: 'fig1' },
+          { label: '圖 ② 最大', value: 'fig2' },
+          { label: '圖 ③ 最大', value: 'fig3' }
+        ],
+        correctFraction: 'all_same',
+        fractionExplain: '太聰明了！三個圖形的空白拼起來都是 1 個直徑 10 公尺的圓，所以鋪色面積完全一樣大！',
+        step2Title: '每個圖形中空白圓的半徑是多少公尺？',
+        radiusPrompt: '正方形邊長 10 公尺等於空白圓的直徑，那半徑是多少公尺？',
+        radiusOptions: [
+          { label: '2.5 公尺', value: '2.5' },
+          { label: '5 公尺', value: '5' },
+          { label: '10 公尺', value: '10' }
+        ],
+        correctRadius: '5',
+        radiusExplain: '正確！半徑 ＝ 10 ÷ 2 ＝ 5 公尺。',
+        answer: 21.5,
+        formulaSteps: [
+          { title: '① 觀察共同規律', expr: '圖①(1整圓)、圖②(2半圓)、圖③(4個1/4圓) 的空白都是 1 個半徑 5 公尺的圓' },
+          { title: '② 計算正方形與圓面積', expr: '10 × 10 ＝ 100；5 × 5 × 3.14 ＝ 78.5' },
+          { title: '③ 相減求鋪色面積', expr: '100 － 78.5 ＝ 21.5（平方公尺），三圖完全一樣大！' }
+        ],
+        takeaway: '形狀長得不一樣，但只要「外框相同、挖掉的空白拼起來也相同」，剩下的鋪色面積就一定完全相等！'
+      },
+      {
+        id: 'p5_sq4',
+        category: 'classic',
+        tabLabel: '延伸 1',
+        tabSub: '正方形四角扇形',
+        badge: '延1',
+        question: '下圖邊長 20 公分的正方形四個角落各有一個扇形，鋪色部分的面積大約是多少平方公分？',
+        hint: '把四個角落的 90° 扇形往中心平移靠攏，看看會拼成什麼圖形！',
+        step1Title: '四個 90° 扇形拼起來是幾分之幾的圓？',
+        mergedLabel: '1 個完整的圓（360°）',
+        fractionOptions: [
+          { label: '1/4 圓', value: '1/4' },
+          { label: '1/2 圓', value: '1/2' },
+          { label: '3/4 圓', value: '3/4' },
+          { label: '1 個完整的圓', value: '1' }
+        ],
+        correctFraction: '1',
+        fractionExplain: '答對了！90° × 4 ＝ 360°，四個角落拼起來剛好是 1 個完整的圓！',
+        step2Title: '每個扇形的半徑是多少公分？',
+        radiusPrompt: '正方形邊長是 20 公分，扇形在每條邊的中點相接，半徑是多少？',
+        radiusOptions: [
+          { label: '5 公分', value: '5' },
+          { label: '10 公分', value: '10' },
+          { label: '20 公分', value: '20' }
+        ],
+        correctRadius: '10',
+        radiusExplain: '沒錯！20 ÷ 2 ＝ 10 公分，這就是圓的半徑。',
+        answer: 314,
+        formulaSteps: [
+          { title: '① 求半徑與圓心角總和', expr: '20 ÷ 2 ＝ 10（公分）；90° × 4 ＝ 360°（1 個圓）' },
+          { title: '② 計算整個圓的面積', expr: '10 × 10 × 3.14 ＝ 314（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 314 平方公分' }
+        ],
+        takeaway: '正方形四個角都是 90°，四個 1/4 圓不用旋轉，直接向中心平移就能拼成 1 個完整的圓！'
+      },
+      {
+        id: 'p6_para4',
+        category: 'classic',
+        tabLabel: '延伸 2',
+        tabSub: '平行四邊形四角',
+        badge: '延2',
+        question: '下圖平行四邊形四個頂點各有一個半徑 10 公分的扇形，鋪色部分面積大約是多少平方公分？',
+        hint: '雖然題目沒給每個角的度數，但任何四邊形的四個內角加起來一定是幾度呢？',
+        step1Title: '四個扇形拼起來是幾分之幾的圓？',
+        mergedLabel: '1 個完整的圓（360°）',
+        fractionOptions: [
+          { label: '1/2 圓', value: '1/2' },
+          { label: '3/4 圓', value: '3/4' },
+          { label: '1 個完整的圓', value: '1' },
+          { label: '無法判斷', value: 'none' }
+        ],
+        correctFraction: '1',
+        fractionExplain: '超厲害！任意四邊形內角和都是 360°，所以四個扇形拼起來一定是 1 個完整的圓！',
+        step2Title: '拼成完整圓後的半徑是多少？',
+        radiusPrompt: '題目已經直接告訴我們每個扇形的半徑是多少公分？',
+        radiusOptions: [
+          { label: '5 公分', value: '5' },
+          { label: '10 公分', value: '10' },
+          { label: '20 公分', value: '20' }
+        ],
+        correctRadius: '10',
+        radiusExplain: '沒錯！半徑就是 10 公分。',
+        answer: 314,
+        formulaSteps: [
+          { title: '① 利用四邊形內角和', expr: '四邊形四個內角和 ＝ 360°（剛好拼成 1 個圓）' },
+          { title: '② 計算圓面積', expr: '10 × 10 × 3.14 ＝ 314（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 314 平方公分' }
+        ],
+        takeaway: '不只是正方形，只要是「四邊形（平行四邊形、梯形、不規則四邊形）」四個頂點的等半徑扇形，拼起來永遠都是 360°（1 個圓）！'
+      },
+      {
+        id: 'p7_rect',
+        category: 'classic',
+        tabLabel: '延伸 3',
+        tabSub: '凸凹半圓割補',
+        badge: '延3',
+        question: '下圖是由長 20 公分、寬 10 公分的長方形，左邊挖掉半圓、右邊補上半圓，鋪色面積是多少平方公分？',
+        hint: '把右邊凸出來的半圓直接往左平移，看看會不會剛好補滿左邊的缺口！',
+        step1Title: '平移拼湊後會變成什麼圖形？',
+        mergedLabel: '完整的長方形（免乘 3.14）',
+        fractionOptions: [
+          { label: '1 個完整的圓', value: '1' },
+          { label: '完整的長方形', value: 'rect' },
+          { label: '長方形＋圓', value: 'rect+c' },
+          { label: '正方形', value: 'sq' }
+        ],
+        correctFraction: 'rect',
+        fractionExplain: '答對了！右半圓平移補進左缺口，直接變成一個完整的長方形，根本不用乘 3.14！',
+        step2Title: '長方形的長和寬分別是多少？',
+        radiusPrompt: '觀察圖上標示的長方形尺寸，長和寬各是多少公分？',
+        radiusOptions: [
+          { label: '長 20、寬 5', value: '20x5' },
+          { label: '長 20、寬 10', value: '20x10' },
+          { label: '長 10、寬 10', value: '10x10' }
+        ],
+        correctRadius: '20x10',
+        radiusExplain: '正確！長 20 公分、寬 10 公分。',
+        answer: 200,
+        formulaSteps: [
+          { title: '① 平移割補', expr: '將右側凸出半圓向左平移，填滿左側凹槽 → 完整長方形' },
+          { title: '② 計算長方形面積', expr: '20 × 10 ＝ 200（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：200 平方公分（精確值，不用乘 3.14）' }
+        ],
+        takeaway: '這題是考試最常見的陷阱題！看到「一凸一凹」且直徑相等的半圓，直接平移互補成長方形，完全不需要算 3.14！'
+      },
+      {
+        id: 'p8_seg',
+        category: 'classic',
+        tabLabel: '延伸 4',
+        tabSub: '半圓弓形旋轉',
+        badge: '延4',
+        question: '下圖直徑 20 公分的半圓內，鋪色部分的面積大約是多少平方公分？',
+        hint: '把右邊那塊月牙般的「弓形」繞著圓心逆時針旋轉 90°，它會和左邊的三角形完美合體！',
+        step1Title: '旋轉拼湊後可以組成幾分之幾的圓？',
+        mergedLabel: '1/4 圓（90°）',
+        fractionOptions: [
+          { label: '1/8 圓', value: '1/8' },
+          { label: '1/4 圓', value: '1/4' },
+          { label: '1/2 圓', value: '1/2' },
+          { label: '三角形', value: 'tri' }
+        ],
+        correctFraction: '1/4',
+        fractionExplain: '答對了！右邊弓形旋轉 90° 後，剛好貼在左邊三角形斜邊上，合體成 1/4 圓！',
+        step2Title: '這個 1/4 圓的半徑是多少公分？',
+        radiusPrompt: '半圓的直徑是 20 公分，那麼半徑是多少公分？',
+        radiusOptions: [
+          { label: '5 公分', value: '5' },
+          { label: '10 公分', value: '10' },
+          { label: '20 公分', value: '20' }
+        ],
+        correctRadius: '10',
+        radiusExplain: '沒錯！半徑 ＝ 20 ÷ 2 ＝ 10 公分。',
+        answer: 78.5,
+        formulaSteps: [
+          { title: '① 求半徑並旋轉割補', expr: '20 ÷ 2 ＝ 10（公分）；弓形旋轉 90° 拼成 1/4 圓' },
+          { title: '② 計算 1/4 圓面積', expr: '10 × 10 × 3.14 ÷ 4 ＝ 78.5（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 78.5 平方公分' }
+        ],
+        takeaway: '遇到「三角形＋奇怪的弓形」時，檢查兩條斜邊是不是一樣長！利用對稱性旋轉弓形，就能把不規則圖形變成規則的 1/4 圓！'
+      }
+    ];
+
+    /* 題目 7（四瓣花形）4 種多元解題思路設定 */
+    const P107_7_METHODS = {
+      overlap: {
+        btnLabel: '① 重疊相減',
+        btnSub: '2圓－正方形',
+        hint: '【思路一：重疊相減】拖曳滑桿把 4 個半圓拉開再蓋回去，4 個半圓合起來是 2 個完整的圓，減掉正方形就剩下重疊的 4 片花瓣！',
+        mergedLabel: '4 個半圓（2 個圓）－ 正方形',
+        step1Title: '重疊的四瓣花面積要怎麼計算？',
+        fractionOptions: [
+          { label: '2 個完整圓 － 正方形', value: '2c_minus_sq' },
+          { label: '1 個完整圓 － 正方形', value: '1c_minus_sq' },
+          { label: '正方形 － 1 個圓', value: 'sq_minus_1c' },
+          { label: '4 個圓 － 正方形', value: '4c_minus_sq' }
+        ],
+        correctFraction: '2c_minus_sq',
+        fractionExplain: '答對了！4 個 1/2 圓合起來就是 2 個完整的圓，減掉正方形就剩下重疊的 4 片花瓣！',
+        step2Title: '每個 1/2 圓的半徑是多少公分？',
+        radiusPrompt: '正方形邊長 4 公分剛好是半圓的「直徑」，那半徑是多少公分？',
+        radiusOptions: [
+          { label: '1 公分', value: '1' },
+          { label: '2 公分', value: '2' },
+          { label: '4 公分', value: '4' }
+        ],
+        correctRadius: '2',
+        radiusExplain: '沒錯！半徑 ＝ 4 ÷ 2 ＝ 2 公分，別誤把邊長 4 直接當半徑囉！',
+        formulaSteps: [
+          { title: '① 求半圓半徑並算 4 個半圓（＝2 個圓）', expr: '4 ÷ 2 ＝ 2；2 × 2 × 3.14 × 2 ＝ 25.12（平方公分）' },
+          { title: '② 計算正方形面積', expr: '4 × 4 ＝ 16（平方公分）' },
+          { title: '③ 相減求四瓣花面積', expr: '25.12 － 16 ＝ 9.12（平方公分）' }
+        ],
+        takeaway: '思路一（重疊相減）：4 個半圓剛好把正方形蓋滿 1 次、花瓣蓋了 2 次，用「2 個圓 － 正方形」計算最快！'
+      },
+      cross: {
+        btnLabel: '② 十字切分',
+        btnSub: '4 片小葉子',
+        hint: '【思路二：十字切分】拖曳滑桿把大正方形畫「十」字切成 4 個邊長 2 公分的小正方形，每個小正方形裡剛好是「1 片葉子」！',
+        mergedLabel: '4 個小正方形 × 1 片葉子',
+        step1Title: '十字切開後，整張圖可以看成什麼？',
+        fractionOptions: [
+          { label: '4 片一樣大的小葉子', value: '4_leaves' },
+          { label: '2 片一樣大的葉子', value: '2_leaves' },
+          { label: '4 個 1/4 圓', value: '4_quarters' },
+          { label: '4 個小正方形', value: '4_squares' }
+        ],
+        correctFraction: '4_leaves',
+        fractionExplain: '答對了！每 1 個邊長 2 公分的小正方形裡都有 1 片葉子（跟題目 6 相同），全部乘以 4 就搞定！',
+        step2Title: '切開後「1 個小正方形」的邊長是多少？',
+        radiusPrompt: '原本大正方形邊長是 4 公分，畫「十」字對半切開後，小正方形邊長是多少公分？',
+        radiusOptions: [
+          { label: '1 公分', value: '1' },
+          { label: '2 公分', value: '2' },
+          { label: '4 公分', value: '4' }
+        ],
+        correctRadius: '2',
+        radiusExplain: '沒錯！小正方形邊長 ＝ 4 ÷ 2 ＝ 2 公分，面積 ＝ 2 × 2 ＝ 4 平方公分。',
+        formulaSteps: [
+          { title: '① 算 1 個小正方形裡的「1 片葉子」', expr: '2×2×3.14÷2 － 2×2 ＝ 6.28 － 4 ＝ 2.28（平方公分）' },
+          { title: '② 4 片葉子合起來乘以 4', expr: '2.28 × 4 ＝ 9.12（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 9.12 平方公分' }
+        ],
+        takeaway: '思路二（十字切分）：直接連結「題目 6（葉片形）」的舊經驗！把大圖形切成 4 份熟悉的小葉子再乘以 4，超級好理解！'
+      },
+      arch8: {
+        btnLabel: '③ 8 個弓形',
+        btnSub: '1/4圓－三角形',
+        hint: '【思路三：8 個弓形】拖曳滑桿畫出「十字＋兩條對角線」，每片花瓣被對半切開，整張圖剛好是 8 個相同的弓形（連結題目 5）！',
+        mergedLabel: '8 ×（1/4 圓 － 直角三角形）',
+        step1Title: '畫出十字與對角線後，四瓣花被切成幾個相同的弓形？',
+        fractionOptions: [
+          { label: '4 個弓形', value: '4_arches' },
+          { label: '6 個弓形', value: '6_arches' },
+          { label: '8 個弓形', value: '8_arches' },
+          { label: '16 個弓形', value: '16_arches' }
+        ],
+        correctFraction: '8_arches',
+        fractionExplain: '答對了！4 片花瓣各切一半 ＝ 8 個一模一樣的弓形，每個弓形都是「1/4 圓 － 直角三角形」！',
+        step2Title: '算 1 個弓形時，直角三角形的面積是多少？',
+        radiusPrompt: '每個小直角三角形的底和高都是 2 公分，面積＝2 × 2 ÷ 2 是多少平方公分？',
+        radiusOptions: [
+          { label: '1 平方公分', value: '1' },
+          { label: '2 平方公分', value: '2' },
+          { label: '4 平方公分', value: '4' }
+        ],
+        correctRadius: '2',
+        radiusExplain: '正確！1 個小 1/4 圓面積是 3.14，減掉三角形 2，1 個弓形剛好是 1.14 平方公分！',
+        formulaSteps: [
+          { title: '① 算 1 個弓形（1/4 圓 － 等腰直角三角形）', expr: '2×2×3.14÷4 － 2×2÷2 ＝ 3.14 － 2 ＝ 1.14（平方公分）' },
+          { title: '② 共有 8 個相同弓形，乘以 8', expr: '1.14 × 8 ＝ 9.12（平方公分）' },
+          { title: '③ 寫出答數', expr: '答：大約 9.12 平方公分' }
+        ],
+        takeaway: '思路三（8 個弓形）：串聯「題目 5（1 弓形）→ 題目 6（2 弓形）→ 題目 7（8 弓形）」，數字 3.14－2＝1.14 非常好算！'
+      },
+      blank: {
+        btnLabel: '④ 扣除空白',
+        btnSub: '正方形－4空白',
+        hint: '【思路四：扣除空白】拖曳滑桿只看「左右兩半圓（＝1 個圓）」，用正方形減掉這 1 個圓，剩下的粉紅色區域剛好是「上空白＋下空白」！',
+        mergedLabel: '正方形 － 4 塊淺色空白',
+        step1Title: '「上空白＋下空白」的面積等於什麼？',
+        fractionOptions: [
+          { label: '正方形 － 1 個完整圓', value: 'sq_minus_1c' },
+          { label: '正方形 － 2 個完整圓', value: 'sq_minus_2c' },
+          { label: '1 個完整圓 ÷ 2', value: 'c_div_2' },
+          { label: '正方形 ÷ 4', value: 'sq_div_4' }
+        ],
+        correctFraction: 'sq_minus_1c',
+        fractionExplain: '答對了！左右兩個半圓合起來就是 1 個圓，所以「正方形 － 1 個圓 ＝ 上空白 ＋ 下空白」！',
+        step2Title: '算出上下 2 塊空白後，要怎麼得到全部 4 塊空白？',
+        radiusPrompt: '因為左、右兩塊空白和上、下兩塊空白一樣大，所以全部 4 塊空白要怎麼算？',
+        radiusOptions: [
+          { label: '乘以 2', value: 'x2' },
+          { label: '乘以 4', value: 'x4' },
+          { label: '除以 2', value: 'd2' }
+        ],
+        correctRadius: 'x2',
+        radiusExplain: '沒錯！上下 2 塊空白是 3.44，乘以 2 就得到全部 4 塊空白 6.88，再用正方形 16 減掉就完成！',
+        formulaSteps: [
+          { title: '① 算「上空白＋下空白」（正方形 － 1 圓）', expr: '4×4 － 2×2×3.14 ＝ 16 － 12.56 ＝ 3.44（平方公分）' },
+          { title: '② 算出全部 4 塊空白（上下＋左右）', expr: '3.44 × 2 ＝ 6.88（平方公分）' },
+          { title: '③ 正方形減掉 4 塊空白求四瓣花', expr: '16 － 6.88 ＝ 9.12（平方公分）' }
+        ],
+        takeaway: '思路四（扣除空白）：正著算不好想時，改用「倒著扣空白」！同時複習了「動動腦（圖②）」正方形減兩半圓的技巧！'
+      }
+    };
+
+    /* =========================================================================
+       2. 應用程式狀態管理與音效引擎
+       ========================================================================= */
+    let currentCategory = 'all';
+    let currentIndex = 0;
+    let p107_7Method = 'overlap';
+    let morphProgress = 0;
+    let isAnimating = false;
+    let animFrameId = null;
+    let soundEnabled = true;
+    let audioCtx = null;
+    let completedSet = new Set();
+    let revealedFormulaCount = 0;
+
+    // 畫筆狀態
+    let penMode = false;
+    let penColor = '#ef4444';
+    let isDrawing = false;
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(660, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'correct') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(175, now + 0.18);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        }
+      } catch (e) {
+        // 忽略音訊權限錯誤
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? '音效開' : '音效關';
+      if (soundEnabled) playTone('click');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2400);
+    }
+
+    function easeInOutCubic(x) {
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    /* =========================================================================
+       3. 初始化與分頁導覽
+       ========================================================================= */
+    function initApp() {
+      renderProblemTabs();
+      loadProblem(0);
+      initDrawCanvas();
+      window.addEventListener('resize', resizeDrawCanvas);
+      window.addEventListener('keydown', handlePageKeydown);
+    }
+
+    function getFilteredProblemIndices() {
+      return PROBLEMS.map((p, idx) => ({ p, idx }))
+        .filter(item => currentCategory === 'all' || item.p.category === currentCategory)
+        .map(item => item.idx);
+    }
+
+    function toggleProblemDrawer(forceState) {
+      const drawer = document.getElementById('problemDrawer');
+      const arrow = document.getElementById('pickerArrow');
+      if (!drawer) return;
+      const isOpen = drawer.dataset.open === 'true';
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
+      drawer.dataset.open = shouldOpen ? 'true' : 'false';
+      drawer.classList.toggle('translate-x-full', !shouldOpen);
+      drawer.classList.toggle('pointer-events-none', !shouldOpen);
+      drawer.classList.toggle('translate-x-0', shouldOpen);
+      drawer.classList.toggle('pointer-events-auto', shouldOpen);
+      if (arrow) {
+        arrow.textContent = shouldOpen ? '✕ 關閉選單' : '📂 右側選單';
+      }
+    }
+
+    function handlePageKeydown(e) {
+      // 在自我挑戰模式或輸入框內不觸發換題熱鍵
+      if (challengeModeActive) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea') return;
+      if (e.key === 'Escape') {
+        toggleProblemDrawer(false);
+      } else if (e.key === 'ArrowLeft') {
+        prevProblem();
+      } else if (e.key === 'ArrowRight') {
+        nextProblem();
+      }
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      playTone('click');
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const isActive = btn.dataset.cat === cat;
+        btn.className = isActive
+          ? 'cat-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-white transition'
+          : 'cat-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+      });
+      renderProblemTabs();
+      const filtered = getFilteredProblemIndices();
+      if (filtered.length > 0 && !filtered.includes(currentIndex)) {
+        loadProblem(filtered[0]);
+      } else {
+        updatePageNavUI();
+      }
+    }
+
+    function renderProblemTabs() {
+      const container = document.getElementById('problemTabs');
+      if (!container) return;
+      const indices = getFilteredProblemIndices();
+      container.innerHTML = indices.map(idx => {
+        const p = PROBLEMS[idx];
+        const isCurrent = idx === currentIndex;
+        const isDone = completedSet.has(p.id);
+        return `
+          <button onclick="selectProblemFromDrawer(${idx})"
+            class="relative text-left p-2.5 rounded-xl border transition flex flex-col gap-0.5 ${
+              isCurrent
+                ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+                : 'bg-white hover:bg-sky-50 text-slate-800 border-slate-200'
+            }">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-black ${isCurrent ? 'text-white' : 'text-sky-700'}">${p.tabLabel}</span>
+              ${isDone ? `<span class="w-4 h-4 rounded-full ${isCurrent ? 'bg-white text-emerald-600' : 'bg-emerald-500 text-white'} text-[10px] font-black flex items-center justify-center">✓</span>` : ''}
+            </div>
+            <span class="text-[11px] font-bold truncate ${isCurrent ? 'text-sky-100' : 'text-slate-500'}">${p.tabSub}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectProblemFromDrawer(idx) {
+      loadProblem(idx);
+      toggleProblemDrawer(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updatePageNavUI() {
+      const filtered = getFilteredProblemIndices();
+      const pos = filtered.indexOf(currentIndex);
+      const p = PROBLEMS[currentIndex];
+      const pageCounter = document.getElementById('pageCounterText');
+      const titleEl = document.getElementById('currentProblemPickerTitle');
+      const doneBadge = document.getElementById('currentProblemDoneBadge');
+      const prevBtn = document.getElementById('prevProblemBtn');
+      const nextBtn = document.getElementById('nextProblemBtn');
+
+      if (pageCounter) {
+        pageCounter.textContent = `第 ${pos >= 0 ? pos + 1 : currentIndex + 1} / ${filtered.length} 題`;
+      }
+      if (titleEl && p) {
+        titleEl.textContent = `${p.tabLabel}・${p.tabSub}`;
+      }
+      if (doneBadge && p) {
+        doneBadge.classList.toggle('hidden', !completedSet.has(p.id));
+      }
+      if (prevBtn) prevBtn.disabled = pos <= 0;
+      if (nextBtn) nextBtn.disabled = pos < 0 || pos >= filtered.length - 1;
+    }
+
+    function prevProblem() {
+      const filtered = getFilteredProblemIndices();
+      const pos = filtered.indexOf(currentIndex);
+      if (pos > 0) {
+        loadProblem(filtered[pos - 1]);
+      }
+    }
+
+    function nextProblem() {
+      const filtered = getFilteredProblemIndices();
+      const pos = filtered.indexOf(currentIndex);
+      if (pos >= 0 && pos < filtered.length - 1) {
+        loadProblem(filtered[pos + 1]);
+      }
+    }
+
+    function updateMasteryBadge() {
+      const txt = `已完成 ${completedSet.size} / ${PROBLEMS.length} 題`;
+      const el1 = document.getElementById('masteryText');
+      const el2 = document.getElementById('masteryTextMobile');
+      if (el1) el1.textContent = txt;
+      if (el2) el2.textContent = txt;
+    }
+
+    function getActiveProblemConfig(p) {
+      if (p.id === 'p107_7' && P107_7_METHODS[p107_7Method]) {
+        return { ...p, ...P107_7_METHODS[p107_7Method] };
+      }
+      return p;
+    }
+
+    function renderP7MethodBar() {
+      const p = PROBLEMS[currentIndex];
+      const bar = document.getElementById('p7MethodBar');
+      const btnBox = document.getElementById('p7MethodButtons');
+      if (!bar || !btnBox) return;
+
+      if (p.id !== 'p107_7') {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      btnBox.innerHTML = Object.entries(P107_7_METHODS).map(([key, cfg]) => {
+        const active = key === p107_7Method;
+        return `
+          <button onclick="setP7Method('${key}')"
+            class="px-2.5 py-1.5 rounded-xl text-left border transition ${
+              active
+                ? 'bg-orange-500 text-white border-orange-600 shadow-sm'
+                : 'bg-white hover:bg-orange-100/70 text-orange-950 border-orange-200'
+            }">
+            <div class="text-xs font-black leading-tight">${cfg.btnLabel}</div>
+            <div class="text-[10px] font-bold ${active ? 'text-orange-100' : 'text-orange-700'}">${cfg.btnSub}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setP7Method(methodKey) {
+      if (!P107_7_METHODS[methodKey]) return;
+      p107_7Method = methodKey;
+      playTone('click');
+      renderP7MethodBar();
+      const p = PROBLEMS[currentIndex];
+      const cfg = getActiveProblemConfig(p);
+      document.getElementById('problemHint').textContent = cfg.hint;
+      resetInteractiveSteps(p, cfg);
+      renderDiagram();
+    }
+
+    function loadProblem(idx) {
+      stopMorphAnimation();
+      currentIndex = idx;
+      morphProgress = 0;
+      revealedFormulaCount = 0;
+      clearDrawing();
+
+      const p = PROBLEMS[idx];
+      const cfg = getActiveProblemConfig(p);
+
+      document.getElementById('problemBadge').textContent = p.badge;
+      document.getElementById('problemQuestion').textContent = p.question;
+      document.getElementById('problemHint').textContent = cfg.hint;
+      document.getElementById('answerUnitLabel').textContent = p.unit || '平方公分';
+
+      renderP7MethodBar();
+      resetInteractiveSteps(p, cfg);
+      updateMorphUI();
+      renderDiagram();
+      renderProblemTabs();
+      updatePageNavUI();
+    }
+
+    function resetCurrentProblem() {
+      playTone('click');
+      loadProblem(currentIndex);
+      showToast('已重設本題狀態');
+    }
+
+    function resetInteractiveSteps(p, cfg) {
+      revealedFormulaCount = 0;
+      document.getElementById('step1Title').textContent = cfg.step1Title;
+      document.getElementById('step2Title').textContent = cfg.step2Title;
+      document.getElementById('radiusPrompt').textContent = cfg.radiusPrompt;
+
+      const s1Fb = document.getElementById('step1Feedback');
+      const s2Fb = document.getElementById('step2Feedback');
+      const s3Fb = document.getElementById('step3Feedback');
+      s1Fb.classList.add('hidden');
+      s2Fb.classList.add('hidden');
+      s3Fb.classList.add('hidden');
+
+      const ansInput = document.getElementById('answerInput');
+      ansInput.value = '';
+      document.getElementById('formulaStepsContainer').innerHTML = '';
+      document.getElementById('showFormulaBtn').textContent = '👀 逐步看算式';
+      document.getElementById('keyTakeawayBox').classList.add('hidden');
+      document.getElementById('keyTakeawayText').textContent = cfg.takeaway;
+
+      // 渲染步驟 1 選項
+      const fracContainer = document.getElementById('fractionOptions');
+      fracContainer.innerHTML = cfg.fractionOptions.map(opt => `
+        <button onclick="handleStep1Answer('${opt.value}', this)"
+          class="step1-btn px-3 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-xs sm:text-sm font-bold text-slate-700 transition text-center">
+          ${opt.label}
+        </button>
+      `).join('');
+
+      // 渲染步驟 2 選項
+      const radContainer = document.getElementById('radiusOptions');
+      radContainer.innerHTML = cfg.radiusOptions.map(opt => `
+        <button onclick="handleStep2Answer('${opt.value}', this)"
+          class="step2-btn px-2.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-xs sm:text-sm font-bold text-slate-700 transition text-center">
+          ${opt.label}
+        </button>
+      `).join('');
+    }
+
+    function handleStep1Answer(val, btn) {
+      const p = PROBLEMS[currentIndex];
+      const cfg = getActiveProblemConfig(p);
+      const fb = document.getElementById('step1Feedback');
+      document.querySelectorAll('.step1-btn').forEach(b => {
+        b.classList.remove('border-emerald-500', 'bg-emerald-50', 'text-emerald-800', 'border-rose-400', 'bg-rose-50', 'text-rose-700');
+      });
+
+      fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200');
+      if (val === cfg.correctFraction) {
+        playTone('correct');
+        btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-800');
+        fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+        fb.textContent = '✅ ' + cfg.fractionExplain;
+        if (morphProgress < 100) setMorphDirect(100);
+      } else {
+        playTone('wrong');
+        btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-700');
+        fb.classList.add('bg-rose-50', 'text-rose-700', 'border', 'border-rose-200');
+        fb.textContent = '❌ 再拉動左側的拼湊滑桿觀察一下喔！';
+      }
+    }
+
+    function handleStep2Answer(val, btn) {
+      const p = PROBLEMS[currentIndex];
+      const cfg = getActiveProblemConfig(p);
+      const fb = document.getElementById('step2Feedback');
+      document.querySelectorAll('.step2-btn').forEach(b => {
+        b.classList.remove('border-emerald-500', 'bg-emerald-50', 'text-emerald-800', 'border-rose-400', 'bg-rose-50', 'text-rose-700');
+      });
+
+      fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200');
+      if (val === cfg.correctRadius) {
+        playTone('correct');
+        btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-800');
+        fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+        fb.textContent = '✅ ' + cfg.radiusExplain;
+      } else {
+        playTone('wrong');
+        btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-700');
+        fb.classList.add('bg-rose-50', 'text-rose-700', 'border', 'border-rose-200');
+        fb.textContent = '❌ 再仔細看看圖上的尺寸標示是直徑還是半徑喔！';
+      }
+    }
+
+    function revealNextFormulaStep() {
+      const p = PROBLEMS[currentIndex];
+      const cfg = getActiveProblemConfig(p);
+      playTone('click');
+
+      if (revealedFormulaCount < cfg.formulaSteps.length) {
+        revealedFormulaCount++;
+      } else {
+        revealedFormulaCount = 0;
+      }
+      renderFormulaSteps(cfg);
+    }
+
+    function renderFormulaSteps(cfg) {
+      const container = document.getElementById('formulaStepsContainer');
+      const btn = document.getElementById('showFormulaBtn');
+      container.innerHTML = cfg.formulaSteps.slice(0, revealedFormulaCount).map(step => `
+        <div class="fade-in rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+          <div class="text-[11px] font-bold text-slate-500">${step.title}</div>
+          <div class="text-xs sm:text-sm font-black text-slate-800 mt-0.5">${step.expr}</div>
+        </div>
+      `).join('');
+
+      if (revealedFormulaCount >= cfg.formulaSteps.length) {
+        btn.textContent = '🙈 隱藏算式';
+        document.getElementById('keyTakeawayBox').classList.remove('hidden');
+      } else {
+        btn.textContent = `👀 看下一步 (${revealedFormulaCount}/${cfg.formulaSteps.length})`;
+      }
+    }
+
+    function checkUserAnswer() {
+      const p = PROBLEMS[currentIndex];
+      const cfg = getActiveProblemConfig(p);
+      const raw = document.getElementById('answerInput').value.trim();
+      const fb = document.getElementById('step3Feedback');
+      fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200');
+
+      if (raw === '') {
+        fb.classList.add('bg-rose-50', 'text-rose-700', 'border', 'border-rose-200');
+        fb.textContent = '⚠️ 請先輸入你算出來的數字！';
+        return;
+      }
+
+      const val = parseFloat(raw);
+      if (Math.abs(val - p.answer) <= 0.15) {
+        playTone('correct');
+        fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+        fb.textContent = `🎉 完全正確！答案是大約 ${p.answer} ${p.unit || '平方公分'}！`;
+        revealedFormulaCount = cfg.formulaSteps.length;
+        renderFormulaSteps(cfg);
+        completedSet.add(p.id);
+        updateMasteryBadge();
+        renderProblemTabs();
+        updatePageNavUI();
+      } else {
+        playTone('wrong');
+        fb.classList.add('bg-rose-50', 'text-rose-700', 'border', 'border-rose-200');
+        fb.textContent = '❌ 差一點點！可以點右上角「逐步看算式」檢查哪一步算錯了。';
+      }
+    }
+
+    /* =========================================================================
+       4. 動態拼湊動畫控制
+       ========================================================================= */
+    function onSliderInput(val) {
+      stopMorphAnimation();
+      morphProgress = Number(val);
+      updateMorphUI();
+      renderDiagram();
+    }
+
+    function setMorphDirect(val) {
+      stopMorphAnimation();
+      morphProgress = Number(val);
+      playTone('click');
+      updateMorphUI();
+      renderDiagram();
+    }
+
+    function stopMorphAnimation() {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      isAnimating = false;
+      const btn = document.getElementById('playAnimBtn');
+      if (btn) btn.textContent = '▶ 播放拼湊動畫';
+    }
+
+    function toggleMorphAnimation() {
+      if (isAnimating) {
+        stopMorphAnimation();
+        return;
+      }
+      playTone('click');
+      const startVal = morphProgress >= 99 ? 0 : morphProgress;
+      const targetVal = 100;
+      const duration = Math.max(450, (targetVal - startVal) * 14);
+      const startTime = performance.now();
+      isAnimating = true;
+      document.getElementById('playAnimBtn').textContent = '⏸ 暫停動畫';
+
+      function step(now) {
+        if (!isAnimating) return;
+        const elapsed = now - startTime;
+        const ratio = Math.min(1, elapsed / duration);
+        morphProgress = startVal + (targetVal - startVal) * ratio;
+        updateMorphUI();
+        renderDiagram();
+        if (ratio < 1) {
+          animFrameId = requestAnimationFrame(step);
+        } else {
+          stopMorphAnimation();
+          playTone('correct');
+        }
+      }
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    function updateMorphUI() {
+      const pct = Math.round(morphProgress);
+      document.getElementById('morphSlider').value = pct;
+      document.getElementById('morphPercentText').textContent = pct + '%';
+      const tag = document.getElementById('mergedStatusTag');
+      const p = PROBLEMS[currentIndex];
+      const cfg = getActiveProblemConfig(p);
+      if (pct >= 98) {
+        tag.textContent = '✨ ' + cfg.mergedLabel;
+        tag.classList.remove('hidden');
+      } else {
+        tag.classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+       5. 電子白板畫筆工具
+       ========================================================================= */
+    function initDrawCanvas() {
+      const canvas = document.getElementById('drawCanvas');
+      resizeDrawCanvas();
+      canvas.addEventListener('pointerdown', startDraw);
+      canvas.addEventListener('pointermove', moveDraw);
+      window.addEventListener('pointerup', endDraw);
+    }
+
+    function resizeDrawCanvas() {
+      const stage = document.getElementById('stageContainer');
+      const canvas = document.getElementById('drawCanvas');
+      if (!stage || !canvas) return;
+      const rect = stage.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    }
+
+    function togglePenMode() {
+      penMode = !penMode;
+      playTone('click');
+      const canvas = document.getElementById('drawCanvas');
+      const btn = document.getElementById('penToggleBtn');
+      const palette = document.getElementById('penColorPalette');
+
+      if (penMode) {
+        resizeDrawCanvas();
+        canvas.classList.remove('pointer-events-none');
+        canvas.classList.add('cursor-crosshair');
+        btn.textContent = '✏️ 畫筆：開';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500 text-white shadow-sm transition';
+        palette.classList.remove('hidden');
+      } else {
+        canvas.classList.add('pointer-events-none');
+        canvas.classList.remove('cursor-crosshair');
+        btn.textContent = '✏️ 畫筆：關';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition';
+        palette.classList.add('hidden');
+      }
+    }
+
+    function setPenColor(c) {
+      penColor = c;
+      playTone('click');
+    }
+
+    function clearDrawing() {
+      const canvas = document.getElementById('drawCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function getCanvasPos(e) {
+      const canvas = document.getElementById('drawCanvas');
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      if (!penMode) return;
+      isDrawing = true;
+      const canvas = document.getElementById('drawCanvas');
+      const ctx = canvas.getContext('2d');
+      const pos = getCanvasPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+      ctx.strokeStyle = penColor;
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing || !penMode) return;
+      const canvas = document.getElementById('drawCanvas');
+      const ctx = canvas.getContext('2d');
+      const pos = getCanvasPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function endDraw() {
+      isDrawing = false;
+    }
+
+    /* =========================================================================
+       6. 幾何 SVG 繪製引擎（完整支援 15 題與動態數值標籤）
+       ========================================================================= */
+    function renderDiagram() {
+      const svg = document.getElementById('geometrySvg');
+      const p = PROBLEMS[currentIndex];
+      const showLabels = document.getElementById('toggleLabels').checked;
+      const showGuide = document.getElementById('toggleGuideCircle').checked;
+      const t = easeInOutCubic(morphProgress / 100);
+      svg.innerHTML = buildSVGForProblem(p.id, t, {
+        showLabels,
+        showGuide,
+        method: p.id === 'p107_7' ? p107_7Method : null
+      });
+    }
+
+    function buildSVGForProblem(id, t, opts = {}) {
+      const o = {
+        showLabels: opts.showLabels !== false,
+        showGuide: opts.showGuide !== false,
+        dims: opts.dims || null,
+        method: opts.method || 'overlap'
+      };
+      switch (id) {
+        case 'p2_1': return buildSVG_P2_1(t, o);
+        case 'p2_2': return buildSVG_P2_2(t, o);
+        case 'p3': return buildSVG_P3(t, o);
+        case 'p4_bonus': return buildSVG_P4_Bonus(t, o);
+        case 'p106_4': return buildSVG_P106_4(t, o);
+        case 'p106_5': return buildSVG_P106_5(t, o);
+        case 'p106_do1': return buildSVG_P106_Do1(t, o);
+        case 'p106_do2': return buildSVG_P106_Do2(t, o);
+        case 'p9_leaf': return buildSVG_P9_Leaf(t, o);
+        case 'p107_7': return buildSVG_P107_7(t, o);
+        case 'p107_brain': return buildSVG_P107_Brain(t, o);
+        case 'p5_sq4': return buildSVG_P5_Sq4(t, o);
+        case 'p6_para4': return buildSVG_P6_Para4(t, o);
+        case 'p7_rect': return buildSVG_P7_Rect(t, o);
+        case 'p8_seg': return buildSVG_P8_Seg(t, o);
+        default: return '';
+      }
+    }
+
+    function labelBadge(x, y, text, color = '#0f172a') {
+      let estWidth = 12;
+      for (const ch of text) {
+        estWidth += ch.charCodeAt(0) > 255 ? 11.5 : 7;
+      }
+      const w = Math.max(32, estWidth);
+      return `
+        <g transform="translate(${x}, ${y})">
+          <rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="6" fill="white" fill-opacity="0.92" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="${color}">${text}</text>
+        </g>
+      `;
+    }
+
+    // ① 太極圖形
+    function buildSVG_P2_1(t, o) {
+      const R = 86, r = 43;
+      const dLabel = (o.dims && o.dims.d) ? `${o.dims.d}` : '20';
+      const rot = 180 * t;
+      return `
+        ${o.showGuide ? `<circle cx="0" cy="0" r="${R}" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>` : ''}
+        <!-- 右半大圓（不含右上小半圓缺口） -->
+        <path d="M 0 ${-R} A ${R} ${R} 0 0 1 0 ${R} L 0 0 A ${r} ${r} 0 0 0 0 ${-R} Z" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+        <!-- 左下凸出小半圓：繞圓心 (0,0) 旋轉 180 度補進右上缺口 -->
+        <g transform="rotate(${rot} 0 0)">
+          <path d="M 0 0 A ${r} ${r} 0 0 0 0 ${R} Z" fill="#38bdf8" fill-opacity="0.88" stroke="#0369a1" stroke-width="2"/>
+        </g>
+        <!-- 中軸虛線與圓心 -->
+        <line x1="0" y1="${-R}" x2="0" y2="${R}" stroke="#334155" stroke-width="1.4" stroke-dasharray="4,3"/>
+        <circle cx="0" cy="0" r="3" fill="#0f172a"/>
+        <circle cx="0" cy="${-r}" r="2.5" fill="#475569"/>
+        <circle cx="0" cy="${r}" r="2.5" fill="#475569"/>
+        ${o.showLabels ? labelBadge(-28, -18, dLabel + ' 公分') : ''}
+        ${o.showGuide && t > 0.85 ? labelBadge(46, 0, '1/2 圓', '#0369a1') : ''}
+      `;
+    }
+
+    // ② 同心半圓
+    function buildSVG_P2_2(t, o) {
+      const R = 88, r = 44;
+      const dLabel = (o.dims && o.dims.d) ? `${o.dims.d}` : '20';
+      const rLabel = (o.dims && o.dims.rSmall) ? `${o.dims.rSmall}` : '5';
+      const rot = 180 * t;
+      return `
+        ${o.showGuide ? `<circle cx="0" cy="0" r="${R}" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>` : ''}
+        <!-- 上半圓環 -->
+        <path d="M ${-R} 0 A ${R} ${R} 0 0 1 ${R} 0 L ${r} 0 A ${r} ${r} 0 0 0 ${-r} 0 Z" fill="#c7d2fe" stroke="#4f46e5" stroke-width="2"/>
+        <!-- 下半小半圓：繞圓心 (0,0) 旋轉 180 度補進上半圓洞 -->
+        <g transform="rotate(${rot} 0 0)">
+          <path d="M ${-r} 0 A ${r} ${r} 0 0 0 ${r} 0 Z" fill="#818cf8" fill-opacity="0.9" stroke="#3730a3" stroke-width="2"/>
+        </g>
+        <line x1="${-R}" y1="0" x2="${R}" y2="0" stroke="#334155" stroke-width="1.5"/>
+        <line x1="0" y1="${-R}" x2="0" y2="${R}" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <circle cx="0" cy="0" r="3" fill="#0f172a"/>
+        ${o.showLabels ? labelBadge(-34, -22, '直徑 ' + dLabel) + labelBadge(24, 24, '小半徑 ' + rLabel, '#4338ca') : ''}
+        ${o.showGuide && t > 0.85 ? labelBadge(0, -52, '1/2 圓', '#3730a3') : ''}
+      `;
+    }
+
+    // ③ 正方形雙 45° 扇形
+    function buildSVG_P3(t, o) {
+      const S = 136;
+      const x0 = -S / 2, y0 = -S / 2;
+      const sLabel = (o.dims && o.dims.s) ? `${o.dims.s}` : '40';
+      // 上扇形頂點在左下 (x0, y0+S)，角從 -90° 到 -45°
+      // 下扇形頂點在右上 (x0+S, y0)，角從 90° 到 135°
+      // 旋轉 180 度把右上頂點對齊到左下頂點，或移動並旋轉成一個 90° 扇形
+      const cx = x0, cy = y0 + S; // 左下角 (-68, 68)
+      // 下扇形原頂點在 (68, -68)，平移 (-S*t, S*t) 後再繞新頂點旋轉 180*t
+      const tx = -S * t;
+      const ty = S * t;
+      const rot = -135 * t; // 從 [90°,135°] 轉 -135° -> [-45°, 0°]，完美貼合 [-90°, -45°]!
+      const diagX = x0 + S * Math.cos(Math.PI / 4);
+      const diagY = y0 + S - S * Math.sin(Math.PI / 4);
+
+      return `
+        <!-- 正方形外框 -->
+        <rect x="${x0}" y="${y0}" width="${S}" height="${S}" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
+        <line x1="${x0}" y1="${y0 + S}" x2="${x0 + S}" y2="${y0}" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4,3"/>
+        ${o.showGuide ? `<path d="M ${cx} ${cy} L ${cx} ${cy - S} A ${S} ${S} 0 0 1 ${cx + S} ${cy} Z" fill="none" stroke="#0284c7" stroke-width="1.3" stroke-dasharray="4,4" opacity="${0.3 + 0.7 * t}"/>` : ''}
+        <!-- 左上 45° 扇形（固定於左下角） -->
+        <path d="M ${cx} ${cy} L ${cx} ${cy - S} A ${S} ${S} 0 0 1 ${diagX} ${diagY} Z" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+        <!-- 右下 45° 扇形（平移 + 旋轉合體為 1/4 圓） -->
+        <g transform="translate(${tx}, ${ty}) rotate(${rot} ${x0 + S} ${y0})">
+          <path d="M ${x0 + S} ${y0} L ${x0 + S} ${y0 + S} A ${S} ${S} 0 0 1 ${x0 + S - S * Math.cos(Math.PI / 4)} ${y0 + S * Math.sin(Math.PI / 4)} Z"
+            fill="#38bdf8" fill-opacity="0.9" stroke="#0369a1" stroke-width="2"/>
+        </g>
+        ${o.showGuide ? `<text x="${cx + 14}" y="${cy - 34}" font-size="11" font-weight="800" fill="#0369a1">45°</text>` : ''}
+        ${o.showGuide && t > 0.85 ? `<text x="${cx + 34}" y="${cy - 12}" font-size="11" font-weight="800" fill="#0369a1">45°</text>` : ''}
+        ${o.showLabels ? labelBadge(0, y0 - 14, sLabel + ' 公分') + labelBadge(x0 + S + 30, 0, sLabel + ' 公分') : ''}
+      `;
+    }
+
+    // 做做看：正三角形三扇形
+    function buildSVG_P4_Bonus(t, o) {
+      const side = 160;
+      const r = side / 2; // 80
+      const h = side * Math.sqrt(3) / 2;
+      const sLabel = (o.dims && o.dims.s) ? `${o.dims.s}` : '20';
+      const top = { x: 0, y: -h / 2 - 6 };
+      const bl = { x: -side / 2, y: h / 2 - 6 };
+      const br = { x: side / 2, y: h / 2 - 6 };
+      const target = { x: 0, y: 45 };
+
+      function sectorPath(radius, a1Deg, a2Deg) {
+        const a1 = a1Deg * Math.PI / 180;
+        const a2 = a2Deg * Math.PI / 180;
+        const x1 = radius * Math.cos(a1), y1 = radius * Math.sin(a1);
+        const x2 = radius * Math.cos(a2), y2 = radius * Math.sin(a2);
+        return `M 0 0 L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+      }
+
+      // 目標：合成上半圓 [-180°, 0°]：左 [-180°,-120°]、中 [-120°,-60°]、右 [-60°,0°]
+      // 左下扇形原為 [-60°, 0°] -> 移到 target，旋轉 0°（直接當右扇形）
+      // 右下扇形原為 [-180°, -120°] -> 移到 target，旋轉 0°（直接當左扇形）
+      // 上方扇形原為 [60°, 120°] -> 移到 target，旋轉 180° -> [-120°, -60°]（當中間扇形）
+      const pBLx = bl.x + (target.x - bl.x) * t;
+      const pBLy = bl.y + (target.y - bl.y) * t;
+      const pBRx = br.x + (target.x - br.x) * t;
+      const pBRy = br.y + (target.y - br.y) * t;
+      const pTx = top.x + (target.x - top.x) * t;
+      const pTy = top.y + (target.y - top.y) * t;
+      const rotTop = 180 * t;
+
+      return `
+        <polygon points="${top.x},${top.y} ${bl.x},${bl.y} ${br.x},${br.y}" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4" opacity="${1 - 0.65 * t}"/>
+        ${o.showGuide ? `<path d="M ${target.x - r} ${target.y} A ${r} ${r} 0 0 1 ${target.x + r} ${target.y} Z" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4,4" opacity="${t}"/>` : ''}
+        <g transform="translate(${pBLx.toFixed(2)}, ${pBLy.toFixed(2)})">
+          <path d="${sectorPath(r, -60, 0)}" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+        </g>
+        <g transform="translate(${pBRx.toFixed(2)}, ${pBRy.toFixed(2)})">
+          <path d="${sectorPath(r, -180, -120)}" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+        </g>
+        <g transform="translate(${pTx.toFixed(2)}, ${pTy.toFixed(2)}) rotate(${rotTop.toFixed(2)})">
+          <path d="${sectorPath(r, 60, 120)}" fill="#0ea5e9" fill-opacity="0.85" stroke="#0369a1" stroke-width="2"/>
+        </g>
+        ${o.showLabels ? labelBadge(0, bl.y + 18, '邊長 ' + sLabel + ' 公分') : ''}
+        ${o.showGuide && t > 0.85 ? labelBadge(0, target.y - 38, '60°×3 = 180° (1/2 圓)', '#0369a1') : ''}
+      `;
+    }
+
+    // 題目 4：正方形減 1/4 圓
+    function buildSVG_P106_4(t, o) {
+      const S = 136;
+      const x0 = -S / 2, y0 = -S / 2;
+      const sLabel = (o.dims && o.dims.s) ? `${o.dims.s}` : '20';
+      const shiftX = -32 * t;
+      const shiftY = 24 * t;
+      return `
+        <!-- 藍色正方形底 -->
+        <rect x="${x0}" y="${y0}" width="${S}" height="${S}" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+        <!-- 白色 1/4 圓（以左下角為圓心），滑動時拉出展示相減概念 -->
+        <g transform="translate(${shiftX.toFixed(1)}, ${shiftY.toFixed(1)})">
+          <path d="M ${x0} ${y0 + S} L ${x0} ${y0} A ${S} ${S} 0 0 1 ${x0 + S} ${y0 + S} Z"
+            fill="#ffffff" fill-opacity="${1 - 0.12 * t}" stroke="#475569" stroke-width="1.8" stroke-dasharray="${t > 0.05 ? '5,3' : 'none'}"/>
+          ${o.showGuide ? `<rect x="${x0}" y="${y0 + S - 14}" width="14" height="14" fill="none" stroke="#64748b" stroke-width="1.3"/>` : ''}
+          ${o.showGuide && t > 0.4 ? labelBadge(x0 + 48, y0 + S - 42, '減去 1/4 圓', '#475569') : ''}
+        </g>
+        ${o.showLabels ? labelBadge(x0 - 30, 0, sLabel + ' 公分') + labelBadge(0, y0 + S + 18, sLabel + ' 公分') : ''}
+      `;
+    }
+
+    // 題目 5：1/4 圓剪等腰直角三角形
+    function buildSVG_P106_5(t, o) {
+      const R = 136;
+      const cx = -68, cy = 68;
+      const rLabel = (o.dims && o.dims.r) ? `${o.dims.r}` : '10';
+      const dx = -24 * t;
+      const dy = 22 * t;
+      return `
+        <!-- 藍色 1/4 圓（含弓形） -->
+        <path d="M ${cx} ${cy} L ${cx} ${cy - R} A ${R} ${R} 0 0 1 ${cx + R} ${cy} Z"
+          fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+        <!-- 被剪掉的白色等腰直角三角形 -->
+        <g transform="translate(${dx.toFixed(1)}, ${dy.toFixed(1)})">
+          <polygon points="${cx},${cy} ${cx},${cy - R} ${cx + R},${cy}"
+            fill="#ffffff" fill-opacity="${1 - 0.1 * t}" stroke="#475569" stroke-width="1.8" stroke-dasharray="5,3"/>
+          ${o.showGuide ? `<rect x="${cx}" y="${cy - 14}" width="14" height="14" fill="none" stroke="#64748b" stroke-width="1.3"/>` : ''}
+          ${o.showGuide && t > 0.35 ? labelBadge(cx + 42, cy - 32, '剪掉三角形', '#475569') : ''}
+        </g>
+        <!-- 小剪刀圖示 -->
+        <text x="${cx + R - 6}" y="${cy + 14}" font-size="16" opacity="${0.9 - 0.3 * t}">✂️</text>
+        ${o.showLabels ? labelBadge(cx - 30, 0, rLabel + ' 公分') + labelBadge(0, cy + 18, rLabel + ' 公分') : ''}
+      `;
+    }
+
+    // 做做看 ①：3/4 圓
+    function buildSVG_P106_Do1(t, o) {
+      const R = 86;
+      const rLabel = (o.dims && o.dims.r) ? `${o.dims.r}` : '20';
+      const shiftX = -22 * t;
+      const shiftY = 22 * t;
+      return `
+        ${o.showGuide ? `<circle cx="0" cy="0" r="${R}" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>` : ''}
+        <!-- 3/4 圓（缺左下角 90°） -->
+        <path d="M 0 0 L ${-R} 0 A ${R} ${R} 0 1 1 0 ${R} Z" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+        <!-- 左下角被挖掉的 1/4 圓拉出提示 -->
+        <g transform="translate(${shiftX.toFixed(1)}, ${shiftY.toFixed(1)})" opacity="${0.25 + 0.75 * t}">
+          <path d="M 0 0 L 0 ${R} A ${R} ${R} 0 0 1 ${-R} 0 Z" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4,3"/>
+          ${o.showGuide && t > 0.4 ? labelBadge(-38, 38, '缺 1/4 圓', '#475569') : ''}
+        </g>
+        ${o.showGuide ? `<rect x="-14" y="0" width="14" height="14" fill="none" stroke="#334155" stroke-width="1.4"/>` : ''}
+        <circle cx="0" cy="0" r="3" fill="#0f172a"/>
+        ${o.showLabels ? labelBadge(-46, -12, rLabel + ' 公分') + labelBadge(30, 46, rLabel + ' 公分') : ''}
+        ${o.showGuide && t > 0.7 ? labelBadge(32, -32, '3/4 圓', '#0369a1') : ''}
+      `;
+    }
+
+    // 做做看 ②：圓減內接正方形
+    function buildSVG_P106_Do2(t, o) {
+      const R = 86;
+      const rLabel = (o.dims && o.dims.r) ? `${o.dims.r}` : '5';
+      const dLabel = (o.dims && o.dims.r) ? `${o.dims.r * 2}` : '10';
+      const splitY = 16 * t;
+      return `
+        <!-- 完整鋪色圓 -->
+        <circle cx="0" cy="0" r="${R}" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+        <!-- 上半白色大三角形 -->
+        <g transform="translate(0, ${(-splitY).toFixed(1)})">
+          <polygon points="${-R},0 ${R},0 0,${-R}" fill="#ffffff" fill-opacity="0.95" stroke="#475569" stroke-width="1.8"/>
+        </g>
+        <!-- 下半白色大三角形 -->
+        <g transform="translate(0, ${splitY.toFixed(1)})">
+          <polygon points="${-R},0 ${R},0 0,${R}" fill="#ffffff" fill-opacity="0.95" stroke="#475569" stroke-width="1.8"/>
+        </g>
+        ${o.showGuide ? `<line x1="${-R}" y1="0" x2="${R}" y2="0" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="4,3"/>` : ''}
+        ${o.showGuide ? `<line x1="0" y1="${-R}" x2="0" y2="${R}" stroke="#334155" stroke-width="1.3" stroke-dasharray="4,3"/>` : ''}
+        <circle cx="0" cy="0" r="3" fill="#0f172a"/>
+        ${o.showLabels ? labelBadge(24, -44, '半徑 ' + rLabel) : ''}
+        ${o.showGuide && t > 0.5 ? labelBadge(0, 0, '對角線(直徑) = ' + dLabel, '#dc2626') : ''}
+      `;
+    }
+
+    // 題目 6：正方形葉片形
+    function buildSVG_P9_Leaf(t, o) {
+      const S = 136;
+      const x0 = -S / 2, y0 = -S / 2;
+      const sLabel = (o.dims && o.dims.s) ? `${o.dims.s}` : '10';
+      const sep = 28 * t;
+      return `
+        <rect x="${x0}" y="${y0}" width="${S}" height="${S}" fill="#f8fafc" stroke="#334155" stroke-width="1.8"/>
+        <!-- 左下角為圓心的 1/4 圓 -->
+        <g transform="translate(${(-sep).toFixed(1)}, ${(sep * 0.5).toFixed(1)})">
+          <path d="M ${x0} ${y0 + S} L ${x0} ${y0} A ${S} ${S} 0 0 1 ${x0 + S} ${y0 + S} Z"
+            fill="#86efac" fill-opacity="0.6" stroke="#16a34a" stroke-width="2"/>
+        </g>
+        <!-- 右上角為圓心的 1/4 圓 -->
+        <g transform="translate(${sep.toFixed(1)}, ${(-sep * 0.5).toFixed(1)})">
+          <path d="M ${x0 + S} ${y0} L ${x0 + S} ${y0 + S} A ${S} ${S} 0 0 1 ${x0} ${y0} Z"
+            fill="#4ade80" fill-opacity="0.6" stroke="#15803d" stroke-width="2"/>
+        </g>
+        <!-- 葉片強調輪廓（未拉開時清晰顯示） -->
+        <path d="M ${x0} ${y0} A ${S} ${S} 0 0 1 ${x0 + S} ${y0 + S} A ${S} ${S} 0 0 1 ${x0} ${y0} Z"
+          fill="#22c55e" fill-opacity="${0.45 * (1 - t)}" stroke="#166534" stroke-width="2" opacity="${1 - 0.6 * t}"/>
+        ${o.showLabels ? labelBadge(0, y0 - 15, sLabel + ' 公分') + labelBadge(x0 + S + 30, 0, sLabel + ' 公分') : ''}
+        ${o.showGuide && t > 0.6 ? labelBadge(0, 0, '2 個 1/4 圓 － 正方形', '#166534') : ''}
+      `;
+    }
+
+    // 題目 7：四瓣花形（支援 4 種多元解題思路動畫）
+    function buildSVG_P107_7(t, o) {
+      const S = 136;
+      const r = S / 2; // 68
+      const x0 = -r, y0 = -r;
+      const sLabel = (o.dims && o.dims.s) ? `${o.dims.s}` : '4';
+      const rLabel = (o.dims && o.dims.s) ? `${o.dims.s / 2}` : '2';
+      const method = o.method || 'overlap';
+
+      // 四瓣花精確路徑（每片花瓣由兩個半徑 r 的 1/4 弧組成）
+      const petalTop = `M 0 0 A ${r} ${r} 0 0 1 ${-r} ${-r} A ${r} ${r} 0 0 1 0 0 Z`;
+      const petalTR = `M 0 0 A ${r} ${r} 0 0 1 ${r} ${-r} A ${r} ${r} 0 0 1 0 0 Z`;
+      const petalBR = `M 0 0 A ${r} ${r} 0 0 1 ${r} ${r} A ${r} ${r} 0 0 1 0 0 Z`;
+      const petalBL = `M 0 0 A ${r} ${r} 0 0 1 ${-r} ${r} A ${r} ${r} 0 0 1 0 0 Z`;
+
+      if (method === 'cross') {
+        // 思路二：十字切分（裂成 4 個小正方形，各含 1 片小葉子）
+        const g = 16 * t;
+        const quads = [
+          { dx: -g, dy: -g, qx: -r, qy: -r, leaf: petalTop },
+          { dx: g, dy: -g, qx: 0, qy: -r, leaf: petalTR },
+          { dx: g, dy: g, qx: 0, qy: 0, leaf: petalBR },
+          { dx: -g, dy: g, qx: -r, qy: 0, leaf: petalBL }
+        ];
+        return `
+          ${quads.map(q => `
+            <g transform="translate(${q.dx.toFixed(1)}, ${q.dy.toFixed(1)})">
+              <rect x="${q.qx}" y="${q.qy}" width="${r}" height="${r}" fill="#fff7ed" stroke="#9a3412" stroke-width="1.6"/>
+              <path d="${q.leaf}" fill="#fb923c" fill-opacity="0.88" stroke="#c2410c" stroke-width="1.8"/>
+            </g>
+          `).join('')}
+          ${o.showLabels ? labelBadge(-r / 2 - g, -r - g - 14, rLabel + ' 公分', '#9a3412') + labelBadge(-r - g - 28, -r / 2 - g, rLabel + ' 公分', '#9a3412') : ''}
+          ${o.showGuide && t > 0.5 ? labelBadge(0, 0, '4 片小葉子', '#c2410c') : ''}
+        `;
+      }
+
+      if (method === 'arch8') {
+        // 思路三：8 個弓形（十字 + 對角線，凸顯左上角 1 個弓形）
+        return `
+          <rect x="${x0}" y="${y0}" width="${S}" height="${S}" fill="#fff7ed" stroke="#475569" stroke-width="1.8"/>
+          <path d="${petalTop} ${petalTR} ${petalBR} ${petalBL}" fill="#fdba74" fill-opacity="0.78" stroke="#c2410c" stroke-width="1.8"/>
+          <!-- 十字線與對角線 -->
+          <g opacity="${0.2 + 0.8 * t}">
+            <line x1="0" y1="${-r}" x2="0" y2="${r}" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <line x1="${-r}" y1="0" x2="${r}" y2="0" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <line x1="${-r}" y1="${-r}" x2="${r}" y2="${r}" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5,3"/>
+            <line x1="${r}" y1="${-r}" x2="${-r}" y2="${r}" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5,3"/>
+          </g>
+          <!-- 凸顯左上角第 1 個弓形與等腰直角三角形 -->
+          <g opacity="${t}">
+            <polygon points="0,0 ${-r},0 ${-r},${-r}" fill="#e0f2fe" fill-opacity="0.75" stroke="#0284c7" stroke-width="1.5"/>
+            <path d="M ${-r} ${-r} A ${r} ${r} 0 0 1 0 0 L ${-r} ${-r} Z" fill="#ea580c" stroke="#9a3412" stroke-width="2"/>
+            ${labelBadge(-r / 2, -r - 14, '1 弓形 = 1/4圓 - △', '#c2410c')}
+          </g>
+          ${o.showLabels && t < 0.5 ? labelBadge(0, y0 - 15, sLabel + ' 公分') + labelBadge(x0 + S + 28, 0, sLabel + ' 公分') : ''}
+        `;
+      }
+
+      if (method === 'blank') {
+        // 思路四：扣除空白（顯示左右兩半圓＝1圓，露出上下粉紅空白）
+        return `
+          <rect x="${x0}" y="${y0}" width="${S}" height="${S}" fill="${t > 0.2 ? '#fecdd3' : '#fff7ed'}" stroke="#475569" stroke-width="1.8"/>
+          <!-- 左半圓 + 右半圓（合為 1 圓） -->
+          <path d="M ${-r} ${-r} A ${r} ${r} 0 0 1 ${-r} ${r} Z" fill="#fde68a" fill-opacity="${0.45 + 0.45 * t}" stroke="#d97706" stroke-width="2"/>
+          <path d="M ${r} ${-r} A ${r} ${r} 0 0 0 ${r} ${r} Z" fill="#fde68a" fill-opacity="${0.45 + 0.45 * t}" stroke="#d97706" stroke-width="2"/>
+          <!-- 原四瓣花淡出 -->
+          <path d="${petalTop} ${petalTR} ${petalBR} ${petalBL}" fill="#fb923c" fill-opacity="${0.85 * (1 - 0.75 * t)}" stroke="#c2410c" stroke-width="1.5"/>
+          ${o.showGuide && t > 0.4 ? labelBadge(0, -r + 16, '上空白', '#be123c') + labelBadge(0, r - 16, '下空白', '#be123c') + labelBadge(0, 0, '左右兩半圓 = 1圓', '#b45309') : ''}
+          ${o.showLabels ? labelBadge(x0 + S + 28, 0, sLabel + ' 公分') : ''}
+        `;
+      }
+
+      // 預設思路一：重疊相減（4 個半圓從四邊滑出再疊回）
+      const sep = 26 * t;
+      return `
+        <rect x="${x0}" y="${y0}" width="${S}" height="${S}" fill="#fff7ed" stroke="#475569" stroke-width="1.8"/>
+        <!-- 上半圓 -->
+        <g transform="translate(0, ${(-sep).toFixed(1)})">
+          <path d="M ${-r} ${-r} A ${r} ${r} 0 0 0 ${r} ${-r} Z" fill="#fdba74" fill-opacity="0.52" stroke="#ea580c" stroke-width="1.8"/>
+        </g>
+        <!-- 下半圓 -->
+        <g transform="translate(0, ${sep.toFixed(1)})">
+          <path d="M ${-r} ${r} A ${r} ${r} 0 0 1 ${r} ${r} Z" fill="#fdba74" fill-opacity="0.52" stroke="#ea580c" stroke-width="1.8"/>
+        </g>
+        <!-- 左半圓 -->
+        <g transform="translate(${(-sep).toFixed(1)}, 0)">
+          <path d="M ${-r} ${-r} A ${r} ${r} 0 0 1 ${-r} ${r} Z" fill="#fb923c" fill-opacity="0.52" stroke="#c2410c" stroke-width="1.8"/>
+        </g>
+        <!-- 右半圓 -->
+        <g transform="translate(${sep.toFixed(1)}, 0)">
+          <path d="M ${r} ${-r} A ${r} ${r} 0 0 0 ${r} ${r} Z" fill="#fb923c" fill-opacity="0.52" stroke="#c2410c" stroke-width="1.8"/>
+        </g>
+        <path d="${petalTop} ${petalTR} ${petalBR} ${petalBL}" fill="#f97316" fill-opacity="${0.4 * (1 - t)}" stroke="#9a3412" stroke-width="1.5" opacity="${1 - 0.65 * t}"/>
+        ${o.showLabels ? labelBadge(0, y0 - 16 - sep * 0.3, sLabel + ' 公分') + labelBadge(x0 + S + 28 + sep * 0.3, 0, sLabel + ' 公分') : ''}
+      `;
+    }
+
+    // 動動腦：三圖並排（證明三圖鋪色面積完全一樣大）
+    function buildSVG_P107_Brain(t, o) {
+      const S = 74;
+      const r = S / 2; // 37
+      const sLabel = (o.dims && o.dims.s) ? `${o.dims.s} 公尺` : '10 公尺';
+      const y0 = -r + 6;
+      const centers = [-102, 0, 102];
+
+      // 圖 ② 兩半圓向中間靠攏合成整圓
+      const shift2 = r * t;
+      // 圖 ③ 四個 1/4 圓向中心靠攏合成整圓
+      const shift3 = r * t;
+
+      return `
+        <!-- 圖 ①：正方形減中央完整圓 -->
+        <g transform="translate(${centers[0]}, ${y0 + r})">
+          <rect x="${-r}" y="${-r}" width="${S}" height="${S}" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.6"/>
+          <circle cx="0" cy="0" r="${r}" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+          <circle cx="0" cy="0" r="2" fill="#0f172a"/>
+          ${labelBadge(0, -r - 16, '① 減 1 整圓', '#1e40af')}
+          ${o.showLabels ? labelBadge(0, r + 16, sLabel) : ''}
+        </g>
+
+        <!-- 圖 ②：正方形減左右兩半圓 -->
+        <g transform="translate(${centers[1]}, ${y0 + r})">
+          <rect x="${-r}" y="${-r}" width="${S}" height="${S}" fill="#fdba74" stroke="#c2410c" stroke-width="1.6"/>
+          <g transform="translate(${shift2.toFixed(1)}, 0)">
+            <path d="M ${-r} ${-r} A ${r} ${r} 0 0 1 ${-r} ${r} Z" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+          </g>
+          <g transform="translate(${(-shift2).toFixed(1)}, 0)">
+            <path d="M ${r} ${-r} A ${r} ${r} 0 0 0 ${r} ${r} Z" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+          </g>
+          ${labelBadge(0, -r - 16, '② 減 2 半圓', '#c2410c')}
+          ${o.showLabels ? labelBadge(0, r + 16, sLabel) : ''}
+        </g>
+
+        <!-- 圖 ③：正方形減四個 1/4 圓 -->
+        <g transform="translate(${centers[2]}, ${y0 + r})">
+          <rect x="${-r}" y="${-r}" width="${S}" height="${S}" fill="#d8b4fe" stroke="#7e22ce" stroke-width="1.6"/>
+          <g transform="translate(${shift3.toFixed(1)}, ${shift3.toFixed(1)})">
+            <path d="M ${-r} ${-r} L 0 ${-r} A ${r} ${r} 0 0 1 ${-r} 0 Z" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+          </g>
+          <g transform="translate(${(-shift3).toFixed(1)}, ${shift3.toFixed(1)})">
+            <path d="M ${r} ${-r} L ${r} 0 A ${r} ${r} 0 0 1 0 ${-r} Z" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+          </g>
+          <g transform="translate(${shift3.toFixed(1)}, ${(-shift3).toFixed(1)})">
+            <path d="M ${-r} ${r} L ${-r} 0 A ${r} ${r} 0 0 1 0 ${r} Z" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+          </g>
+          <g transform="translate(${(-shift3).toFixed(1)}, ${(-shift3).toFixed(1)})">
+            <path d="M ${r} ${r} L 0 ${r} A ${r} ${r} 0 0 1 ${r} 0 Z" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+          </g>
+          ${labelBadge(0, -r - 16, '③ 減 4 個 1/4 圓', '#7e22ce')}
+          ${o.showLabels ? labelBadge(0, r + 16, sLabel) : ''}
+        </g>
+
+        ${o.showGuide && t > 0.8 ? labelBadge(0, 86, '空白都是 1 個完整圓 → 三圖鋪色完全一樣大！', '#047857') : ''}
+      `;
+    }
+
+    // 延伸 1：正方形四角扇形
+    function buildSVG_P5_Sq4(t, o) {
+      const S = 140, r = 70;
+      const sLabel = (o.dims && o.dims.s) ? `${o.dims.s}` : '20';
+      const sh = r * t;
+      return `
+        <rect x="${-r}" y="${-r}" width="${S}" height="${S}" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
+        <!-- 四角 1/4 圓直接向中心平移合圓 -->
+        <g transform="translate(${sh.toFixed(1)}, ${sh.toFixed(1)})">
+          <path d="M ${-r} ${-r} L 0 ${-r} A ${r} ${r} 0 0 1 ${-r} 0 Z" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+        </g>
+        <g transform="translate(${(-sh).toFixed(1)}, ${sh.toFixed(1)})">
+          <path d="M ${r} ${-r} L ${r} 0 A ${r} ${r} 0 0 1 0 ${-r} Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+        </g>
+        <g transform="translate(${sh.toFixed(1)}, ${(-sh).toFixed(1)})">
+          <path d="M ${-r} ${r} L ${-r} 0 A ${r} ${r} 0 0 1 0 ${r} Z" fill="#0ea5e9" fill-opacity="0.85" stroke="#0369a1" stroke-width="2"/>
+        </g>
+        <g transform="translate(${(-sh).toFixed(1)}, ${(-sh).toFixed(1)})">
+          <path d="M ${r} ${r} L 0 ${r} A ${r} ${r} 0 0 1 ${r} 0 Z" fill="#0284c7" fill-opacity="0.85" stroke="#075985" stroke-width="2"/>
+        </g>
+        ${o.showLabels ? labelBadge(0, -r - 15, sLabel + ' 公分') + labelBadge(r + 30, 0, sLabel + ' 公分') : ''}
+        ${o.showGuide && t > 0.85 ? labelBadge(0, 0, '1 個完整圓', '#ffffff') : ''}
+      `;
+    }
+
+    // 延伸 2：平行四邊形四角扇形
+    function buildSVG_P6_Para4(t, o) {
+      const r = 46;
+      const rLabel = (o.dims && o.dims.r) ? `${o.dims.r}` : '10';
+      // 平行四邊形四頂點：上左 (-52, -62)、上右 (104, -62)、下右 (52, 62)、下左 (-104, 62)
+      const TL = { x: -52, y: -62 };
+      const TR = { x: 104, y: -62 };
+      const BR = { x: 52, y: 62 };
+      const BL = { x: -104, y: 62 };
+      const ang = Math.atan2(BL.y - TL.y, BL.x - TL.x) * 180 / Math.PI; // ~112.7°
+
+      function sec(a1Deg, a2Deg) {
+        const a1 = a1Deg * Math.PI / 180, a2 = a2Deg * Math.PI / 180;
+        const x1 = r * Math.cos(a1), y1 = r * Math.sin(a1);
+        const x2 = r * Math.cos(a2), y2 = r * Math.sin(a2);
+        return `M 0 0 L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
+      }
+
+      // 四個頂點皆直接平移到 (0,0)，不須旋轉即自動拼成 360° 完整圓！
+      const corners = [
+        { p: TL, path: sec(0, ang), color: '#7dd3fc' },
+        { p: TR, path: sec(ang, 180), color: '#38bdf8' },
+        { p: BR, path: sec(180, 180 + ang), color: '#0ea5e9' },
+        { p: BL, path: sec(180 + ang, 360), color: '#0284c7' }
+      ];
+
+      return `
+        <polygon points="${TL.x},${TL.y} ${TR.x},${TR.y} ${BR.x},${BR.y} ${BL.x},${BL.y}"
+          fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
+        ${corners.map(c => `
+          <g transform="translate(${(c.p.x * (1 - t)).toFixed(1)}, ${(c.p.y * (1 - t)).toFixed(1)})">
+            <path d="${c.path}" fill="${c.color}" fill-opacity="0.88" stroke="#075985" stroke-width="1.8"/>
+          </g>
+        `).join('')}
+        ${o.showLabels ? labelBadge(-66, -32, '半徑 ' + rLabel) : ''}
+        ${o.showGuide && t > 0.85 ? labelBadge(0, 74, '四邊形內角和 = 360° (1 圓)', '#0369a1') : ''}
+      `;
+    }
+
+    // 延伸 3：凸凹半圓割補成長方形
+    function buildSVG_P7_Rect(t, o) {
+      const W = 144, H = 76, r = H / 2;
+      const x0 = -W / 2 - 14, y0 = -r;
+      const wLabel = (o.dims && o.dims.w) ? `${o.dims.w}` : '20';
+      const hLabel = (o.dims && o.dims.h) ? `${o.dims.h}` : '10';
+      const tx = -W * t;
+      return `
+        <!-- 參考長方形虛線框 -->
+        <rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
+        <!-- 挖掉左半圓的長方形主體 -->
+        <path d="M ${x0} ${y0} L ${x0 + W} ${y0} L ${x0 + W} ${y0 + H} L ${x0} ${y0 + H} A ${r} ${r} 0 0 0 ${x0} ${y0} Z"
+          fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+        <!-- 右側凸出半圓：向左平移 W 完美補入左側凹槽 -->
+        <g transform="translate(${tx.toFixed(1)}, 0)">
+          <path d="M ${x0 + W} ${y0} A ${r} ${r} 0 0 1 ${x0 + W} ${y0 + H} Z"
+            fill="#38bdf8" fill-opacity="0.9" stroke="#0369a1" stroke-width="2"/>
+        </g>
+        ${o.showLabels ? labelBadge(x0 + W / 2, y0 - 16, '長 ' + wLabel + ' 公分') + labelBadge(x0 - 26, 0, '寬 ' + hLabel) : ''}
+        ${o.showGuide && t > 0.85 ? labelBadge(x0 + W / 2, 0, '完整長方形！免乘 3.14', '#0369a1') : ''}
+      `;
+    }
+
+    // 延伸 4：半圓弓形旋轉成 1/4 圓
+    function buildSVG_P8_Seg(t, o) {
+      const R = 92;
+      const cy = 44;
+      const dLabel = (o.dims && o.dims.d) ? `${o.dims.d}` : '20';
+      const rot = -90 * t; // 右側弓形繞圓心 (0, cy) 逆時針轉 90° 貼合左側三角形
+      return `
+        <!-- 半圓外框 -->
+        <path d="M ${-R} ${cy} A ${R} ${R} 0 0 1 ${R} ${cy} Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
+        <line x1="${-R}" y1="${cy}" x2="${R}" y2="${cy}" stroke="#334155" stroke-width="1.5"/>
+        <!-- 左側固定等腰直角三角形 -->
+        <polygon points="0,${cy} ${-R},${cy} 0,${cy - R}" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+        <!-- 右側弓形：繞圓心 (0, cy) 逆時針旋轉 90° -->
+        <g transform="rotate(${rot.toFixed(2)} 0 ${cy})">
+          <path d="M 0 ${cy - R} A ${R} ${R} 0 0 1 ${R} ${cy} Z" fill="#38bdf8" fill-opacity="0.9" stroke="#0369a1" stroke-width="2"/>
+        </g>
+        <circle cx="0" cy="${cy}" r="3" fill="#0f172a"/>
+        ${o.showLabels ? labelBadge(0, cy + 18, '直徑 ' + dLabel + ' 公分') : ''}
+        ${o.showGuide && t > 0.85 ? labelBadge(-42, cy - 36, '1/4 圓', '#0369a1') : ''}
+      `;
+    }
+
+    /* =========================================================================
+       7. 🎯 自我挑戰模式（從 15 種題型隨機抽 5 題 + 動態變換數字）
+       ========================================================================= */
+    let challengeModeActive = false;
+    let quizInputMode = 'choice';
+    let quizQuestions = [];
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizStreak = 0;
+    let quizMaxStreak = 0;
+    let quizResults = [];
+    let quizAnswered = false;
+    let quizMorphVal = 0;
+    let quizAnimId = null;
+
+    function toggleChallengeMode() {
+      playTone('click');
+      toggleProblemDrawer(false);
+      stopMorphAnimation();
+      challengeModeActive = !challengeModeActive;
+
+      const teachingNav = document.getElementById('teachingNavBar');
+      const teachingMain = document.getElementById('teachingMain');
+      const challengeMain = document.getElementById('challengeMain');
+      const resetBtn = document.getElementById('resetProblemBtn');
+      const modeIcon = document.getElementById('modeSwitchIcon');
+      const modeLabel = document.getElementById('modeSwitchLabel');
+
+      if (challengeModeActive) {
+        teachingNav.classList.add('hidden');
+        teachingMain.classList.add('hidden');
+        challengeMain.classList.remove('hidden');
+        resetBtn.classList.add('hidden');
+        modeIcon.textContent = '📖';
+        modeLabel.textContent = '回到教學';
+        showChallengeView('start');
+      } else {
+        teachingNav.classList.remove('hidden');
+        teachingMain.classList.remove('hidden');
+        challengeMain.classList.add('hidden');
+        resetBtn.classList.remove('hidden');
+        modeIcon.textContent = '🎯';
+        modeLabel.textContent = '自我挑戰';
+      }
+    }
+
+    function showChallengeView(view) {
+      document.getElementById('challengeStartView').classList.toggle('hidden', view !== 'start');
+      document.getElementById('challengeActiveView').classList.toggle('hidden', view !== 'active');
+      document.getElementById('challengeResultView').classList.toggle('hidden', view !== 'result');
+    }
+
+    function selectQuizInputMode(mode) {
+      quizInputMode = mode;
+      playTone('click');
+      const cBtn = document.getElementById('modeChoiceBtn');
+      const iBtn = document.getElementById('modeInputBtn');
+      if (mode === 'choice') {
+        cBtn.className = 'p-3.5 rounded-xl border-2 border-sky-500 bg-sky-50 text-left transition';
+        iBtn.className = 'p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-left transition';
+      } else {
+        iBtn.className = 'p-3.5 rounded-xl border-2 border-sky-500 bg-sky-50 text-left transition';
+        cBtn.className = 'p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-left transition';
+      }
+    }
+
+    function pickRand(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function round2(n) {
+      return Math.round(n * 100) / 100;
+    }
+
+    function makeDynamicQuestion(id) {
+      let q = { id, unit: '平方公分', dims: {} };
+      if (id === 'p2_1') {
+        const d = pickRand([10, 12, 16, 20, 24]);
+        const r = d / 2;
+        q.tag = '太極圖形（1/2 圓）';
+        q.dims = { d };
+        q.question = `大圓直徑為 ${d} 公分的太極圖形，鋪色部分面積大約是多少平方公分？`;
+        q.answer = round2(r * r * 3.14 / 2);
+        q.formula = `半徑 ${r} 公分 → ${r} × ${r} × 3.14 ÷ 2 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p2_2') {
+        const d = pickRand([12, 16, 20, 24]);
+        const r = d / 2;
+        q.tag = '同心半圓（1/2 圓）';
+        q.dims = { d, rSmall: r / 2 };
+        q.question = `大圓直徑 ${d} 公分、小圓半徑 ${r / 2} 公分的同心半圓，鋪色面積大約是多少平方公分？`;
+        q.answer = round2(r * r * 3.14 / 2);
+        q.formula = `小半圓補進缺口成半圓 → ${r} × ${r} × 3.14 ÷ 2 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p3') {
+        const s = pickRand([10, 20, 30, 40]);
+        q.tag = '正方形雙 45° 扇形';
+        q.dims = { s };
+        q.question = `邊長 ${s} 公分的正方形內有兩個 45° 扇形，鋪色部分面積大約是多少平方公分？`;
+        q.answer = round2(s * s * 3.14 / 4);
+        q.formula = `45°+45°=90°(1/4 圓) → ${s} × ${s} × 3.14 ÷ 4 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p4_bonus') {
+        const s = pickRand([12, 16, 20, 24]);
+        const r = s / 2;
+        q.tag = '正三角形三扇形';
+        q.dims = { s };
+        q.question = `邊長 ${s} 公分的正三角形內有三個相同扇形，鋪色部分面積大約是多少平方公分？`;
+        q.answer = round2(r * r * 3.14 / 2);
+        q.formula = `半徑 ${r} 公分、60°×3=180° → ${r} × ${r} × 3.14 ÷ 2 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p106_4') {
+        const s = pickRand([10, 20, 30]);
+        q.tag = '正方形減 1/4 圓';
+        q.dims = { s };
+        q.question = `邊長 ${s} 公分的正方形內挖掉一個半徑 ${s} 公分的 1/4 圓，剩下藍色面積大約是多少？`;
+        q.answer = round2(s * s - s * s * 3.14 / 4);
+        q.formula = `${s}×${s} － ${s}×${s}×3.14÷4 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p106_5') {
+        const r = pickRand([10, 20]);
+        q.tag = '1/4 圓剪三角形';
+        q.dims = { r };
+        q.question = `半徑 ${r} 公分的 1/4 圓色紙，剪掉底和高都是 ${r} 公分的直角三角形，剩下多少平方公分？`;
+        q.answer = round2(r * r * 3.14 / 4 - r * r / 2);
+        q.formula = `${r}×${r}×3.14÷4 － ${r}×${r}÷2 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p106_do1') {
+        const r = pickRand([10, 12, 20]);
+        q.tag = '3/4 圓面積';
+        q.dims = { r };
+        q.question = `半徑 ${r} 公分的圓挖掉一個 90° 直角扇形，剩下的 3/4 圓面積大約是多少平方公分？`;
+        q.answer = round2(r * r * 3.14 * 0.75);
+        q.formula = `${r} × ${r} × 3.14 × 3/4 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p106_do2') {
+        const r = pickRand([5, 10]);
+        const d = r * 2;
+        q.tag = '圓減內接正方形';
+        q.dims = { r };
+        q.question = `半徑 ${r} 公分的圓內有一個白色內接正方形，鋪色部分面積大約是多少平方公分？`;
+        q.answer = round2(r * r * 3.14 - d * d / 2);
+        q.formula = `${r}×${r}×3.14 － ${d}×${d}÷2 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p9_leaf') {
+        const s = pickRand([10, 20]);
+        q.tag = '正方形葉片形';
+        q.dims = { s };
+        q.question = `邊長 ${s} 公分的正方形內，由兩個 1/4 圓重疊成的葉片面積大約是多少平方公分？`;
+        q.answer = round2(s * s * 3.14 / 2 - s * s);
+        q.formula = `${s}×${s}×3.14÷2 － ${s}×${s} ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p107_7') {
+        const s = pickRand([4, 8, 10, 20]);
+        const r = s / 2;
+        q.tag = '四瓣花形（4 半圓）';
+        q.dims = { s };
+        q.question = `邊長 ${s} 公分的正方形內，由 4 個半圓重疊成的四瓣花面積大約是多少平方公分？`;
+        q.answer = round2(r * r * 3.14 * 2 - s * s);
+        q.formula = `半徑 ${r} → 2 個圓 ${round2(r * r * 3.14 * 2)} － 正方形 ${s * s} ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p107_brain') {
+        const s = pickRand([10, 20]);
+        const r = s / 2;
+        q.unit = '平方公尺';
+        q.tag = '動動腦（正方形減 1 圓）';
+        q.dims = { s };
+        q.question = `邊長 ${s} 公尺的正方形，三個圖形的空白都可拼成 1 個完整圓，每圖鋪色面積各是多少平方公尺？`;
+        q.answer = round2(s * s - r * r * 3.14);
+        q.formula = `${s}×${s} － ${r}×${r}×3.14 ＝ ${q.answer} 平方公尺`;
+      } else if (id === 'p5_sq4') {
+        const s = pickRand([10, 16, 20]);
+        const r = s / 2;
+        q.tag = '正方形四角扇形';
+        q.dims = { s };
+        q.question = `邊長 ${s} 公分的正方形四個角落各有一個 90° 扇形，鋪色部分總面積大約是多少平方公分？`;
+        q.answer = round2(r * r * 3.14);
+        q.formula = `四角合成 1 圓（半徑 ${r}）→ ${r} × ${r} × 3.14 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p6_para4') {
+        const r = pickRand([5, 8, 10]);
+        q.tag = '平行四邊形四角扇形';
+        q.dims = { r };
+        q.question = `平行四邊形四個頂點各有一個半徑 ${r} 公分的扇形，鋪色總面積大約是多少平方公分？`;
+        q.answer = round2(r * r * 3.14);
+        q.formula = `四邊形內角和 360°（1 圓）→ ${r} × ${r} × 3.14 ＝ ${q.answer} 平方公分`;
+      } else if (id === 'p7_rect') {
+        const w = pickRand([15, 20, 25]);
+        const h = pickRand([8, 10, 12]);
+        q.tag = '凸凹半圓割補';
+        q.dims = { w, h };
+        q.question = `長 ${w} 公分、寬 ${h} 公分的長方形，左凹半圓、右凸半圓，鋪色面積是多少平方公分？`;
+        q.answer = w * h;
+        q.formula = `平移互補成長方形 → ${w} × ${h} ＝ ${q.answer} 平方公分（免乘 3.14）`;
+      } else {
+        const d = pickRand([10, 20, 40]);
+        const r = d / 2;
+        q.tag = '半圓弓形旋轉';
+        q.dims = { d };
+        q.question = `直徑 ${d} 公分的半圓內，將右側弓形旋轉與左側三角形拼合，鋪色面積大約是多少平方公分？`;
+        q.answer = round2(r * r * 3.14 / 4);
+        q.formula = `拼成 1/4 圓（半徑 ${r}）→ ${r} × ${r} × 3.14 ÷ 4 ＝ ${q.answer} 平方公分`;
+      }
+
+      // 產生 4 個不重複選項
+      const distractors = new Set([q.answer]);
+      const candidates = [
+        round2(q.answer * 2),
+        round2(q.answer / 2),
+        round2(q.answer + 10),
+        round2(Math.max(1, q.answer - 10)),
+        round2(q.answer * 1.5),
+        round2(q.answer + 31.4)
+      ];
+      for (const c of candidates) {
+        if (distractors.size >= 4) break;
+        if (c > 0 && Math.abs(c - q.answer) > 0.2) distractors.add(c);
+      }
+      q.choices = Array.from(distractors).sort(() => Math.random() - 0.5);
+      return q;
+    }
+
+    function startChallengeRound() {
+      playTone('click');
+      const pool = PROBLEMS.map(p => p.id).sort(() => Math.random() - 0.5).slice(0, 5);
+      quizQuestions = pool.map(id => makeDynamicQuestion(id));
+      quizIndex = 0;
+      quizScore = 0;
+      quizStreak = 0;
+      quizMaxStreak = 0;
+      quizResults = [];
+      showChallengeView('active');
+      renderCurrentQuizQuestion();
+    }
+
+    function abortChallengeToStart() {
+      if (quizAnimId) cancelAnimationFrame(quizAnimId);
+      showChallengeView('start');
+    }
+
+    function renderCurrentQuizQuestion() {
+      if (quizAnimId) cancelAnimationFrame(quizAnimId);
+      quizAnswered = false;
+      quizMorphVal = 0;
+      const q = quizQuestions[quizIndex];
+
+      document.getElementById('quizProgressBadge').textContent = `第 ${quizIndex + 1} / ${quizQuestions.length} 題`;
+      document.getElementById('quizProgressBar').style.width = `${((quizIndex + 1) / quizQuestions.length) * 100}%`;
+      document.getElementById('quizScore').textContent = quizScore;
+      document.getElementById('quizStreak').textContent = quizStreak;
+      document.getElementById('quizTypeTag').textContent = q.tag;
+      document.getElementById('quizQuestionText').textContent = q.question;
+      document.getElementById('quizInputUnit').textContent = q.unit;
+
+      document.getElementById('quizMorphBox').classList.add('hidden');
+      document.getElementById('quizMorphSlider').value = 0;
+      document.getElementById('quizFeedbackBox').classList.add('hidden');
+      document.getElementById('quizNextBtn').classList.add('hidden');
+
+      document.getElementById('quizSvg').innerHTML = buildSVGForProblem(q.id, 0, {
+        showLabels: true,
+        showGuide: false,
+        dims: q.dims
+      });
+
+      const choiceArea = document.getElementById('quizChoiceArea');
+      const inputArea = document.getElementById('quizInputArea');
+
+      if (quizInputMode === 'choice') {
+        choiceArea.classList.remove('hidden');
+        inputArea.classList.add('hidden');
+        choiceArea.innerHTML = q.choices.map(c => `
+          <button onclick="handleQuizChoice(${c}, this)"
+            class="quiz-choice-btn p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-400 font-black text-base text-slate-800 transition">
+            ${c} <span class="text-xs font-bold text-slate-500">${q.unit}</span>
+          </button>
+        `).join('');
+      } else {
+        choiceArea.classList.add('hidden');
+        inputArea.classList.remove('hidden');
+        const inp = document.getElementById('quizTextInput');
+        inp.value = '';
+        inp.disabled = false;
+        document.getElementById('quizSubmitInputBtn').disabled = false;
+        setTimeout(() => inp.focus(), 60);
+      }
+    }
+
+    function handleQuizChoice(val, btn) {
+      if (quizAnswered) return;
+      const q = quizQuestions[quizIndex];
+      const isCorrect = Math.abs(val - q.answer) <= 0.15;
+      document.querySelectorAll('.quiz-choice-btn').forEach(b => {
+        b.disabled = true;
+        if (b.textContent.trim().startsWith(String(q.answer) + ' ')) {
+          b.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-800');
+        }
+      });
+      if (!isCorrect && btn) {
+        btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-700');
+      }
+      finalizeQuizQuestion(isCorrect, val);
+    }
+
+    function submitQuizInputAnswer() {
+      if (quizAnswered) return;
+      const raw = document.getElementById('quizTextInput').value.trim();
+      if (raw === '') {
+        showToast('請先輸入數字答案喔！');
+        return;
+      }
+      const val = parseFloat(raw);
+      const q = quizQuestions[quizIndex];
+      document.getElementById('quizTextInput').disabled = true;
+      document.getElementById('quizSubmitInputBtn').disabled = true;
+      finalizeQuizQuestion(Math.abs(val - q.answer) <= 0.15, val);
+    }
+
+    function finalizeQuizQuestion(isCorrect, userAns) {
+      quizAnswered = true;
+      const q = quizQuestions[quizIndex];
+      if (isCorrect) {
+        playTone('correct');
+        quizStreak++;
+        quizMaxStreak = Math.max(quizMaxStreak, quizStreak);
+        quizScore += 20;
+      } else {
+        playTone('wrong');
+        quizStreak = 0;
+      }
+
+      document.getElementById('quizScore').textContent = quizScore;
+      document.getElementById('quizStreak').textContent = quizStreak;
+
+      const fbBox = document.getElementById('quizFeedbackBox');
+      const fbTitle = document.getElementById('quizFeedbackTitle');
+      const fbFormula = document.getElementById('quizFeedbackFormula');
+      fbBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200');
+      if (isCorrect) {
+        fbBox.classList.add('bg-emerald-50', 'border-emerald-200');
+        fbTitle.className = 'font-black text-base text-emerald-800';
+        fbTitle.textContent = '🎉 答對了！+20 分';
+      } else {
+        fbBox.classList.add('bg-rose-50', 'border-rose-200');
+        fbTitle.className = 'font-black text-base text-rose-700';
+        fbTitle.textContent = `❌ 可惜答錯了！正確答案是 ${q.answer} ${q.unit}`;
+      }
+      fbFormula.textContent = '解析：' + q.formula;
+
+      quizResults.push({ tag: q.tag, correct: isCorrect, userAns, answer: q.answer, unit: q.unit, formula: q.formula });
+
+      document.getElementById('quizMorphBox').classList.remove('hidden');
+      const nextBtn = document.getElementById('quizNextBtn');
+      nextBtn.textContent = quizIndex < quizQuestions.length - 1 ? '下一題 →' : '查看成績單 🏆';
+      nextBtn.classList.remove('hidden');
+    }
+
+    function onQuizMorphInput(val) {
+      quizMorphVal = Number(val);
+      const q = quizQuestions[quizIndex];
+      document.getElementById('quizSvg').innerHTML = buildSVGForProblem(q.id, easeInOutCubic(quizMorphVal / 100), {
+        showLabels: true,
+        showGuide: true,
+        dims: q.dims
+      });
+    }
+
+    function animateQuizMorph() {
+      if (quizAnimId) cancelAnimationFrame(quizAnimId);
+      const start = performance.now();
+      const duration = 1100;
+      function tick(now) {
+        const ratio = Math.min(1, (now - start) / duration);
+        const val = Math.round(ratio * 100);
+        document.getElementById('quizMorphSlider').value = val;
+        onQuizMorphInput(val);
+        if (ratio < 1) {
+          quizAnimId = requestAnimationFrame(tick);
+        }
+      }
+      quizAnimId = requestAnimationFrame(tick);
+    }
+
+    function nextChallengeQuestion() {
+      playTone('click');
+      if (quizIndex < quizQuestions.length - 1) {
+        quizIndex++;
+        renderCurrentQuizQuestion();
+      } else {
+        showChallengeResult();
+      }
+    }
+
+    function showChallengeResult() {
+      showChallengeView('result');
+      const correctCount = quizResults.filter(r => r.correct).length;
+      document.getElementById('resultScoreNum').textContent = quizScore;
+      document.getElementById('resultCorrectNum').textContent = `${correctCount} / ${quizQuestions.length}`;
+      document.getElementById('resultMaxStreak').textContent = quizMaxStreak;
+
+      const stars = correctCount === 5 ? '⭐⭐⭐' : correctCount >= 3 ? '⭐⭐' : '⭐';
+      document.getElementById('resultStars').textContent = stars;
+      document.getElementById('resultTitle').textContent =
+        correctCount === 5 ? '滿分通關！扇形拼湊大師！' :
+        correctCount >= 3 ? '表現很棒！繼續加油！' : '多練習幾次就會變高手喔！';
+      document.getElementById('resultSubtitle').textContent =
+        `本回合採用「${quizInputMode === 'choice' ? '四選一快答' : '填空計算'}」模式，以下為逐題解析回顧：`;
+
+      document.getElementById('resultReviewList').innerHTML = quizResults.map((r, i) => `
+        <div class="rounded-xl p-3 border ${r.correct ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'}">
+          <div class="flex items-center justify-between text-xs font-black">
+            <span class="text-slate-800">第 ${i + 1} 題｜${r.tag}</span>
+            <span class="${r.correct ? 'text-emerald-700' : 'text-rose-700'}">${r.correct ? '✅ 答對' : `❌ 你答 ${r.userAns}（正解 ${r.answer}）`}</span>
+          </div>
+          <div class="text-xs text-slate-600 font-semibold mt-1">${r.formula}</div>
+        </div>
+      `).join('');
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>
