@@ -68,7 +68,7 @@
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
     <div id="root" class="flex flex-col min-h-screen"></div>
 
-    <script type="module">
+   <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, addDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -84,17 +84,13 @@
             measurementId: "G-WHFMCXQDJH"
         };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
-		
-        let app, auth, db;
-        if (Object.keys(firebaseConfig).length > 0) {
-            app = initializeApp(firebaseConfig);
-            auth = getAuth(app);
-            db = getFirestore(app);
-        }
+        // 初始化 Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = "reading-app"; // 雲端資料庫的路徑名稱
 
+        // 將功能匯出給 React 使用
         window.firebaseApp = { app, auth, db, appId, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, collection, addDoc, onSnapshot, updateProfile };
     </script>
 
