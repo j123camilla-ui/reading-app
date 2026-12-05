@@ -12,14 +12,9 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts -->
+    <!-- Google Fonts Inter & Noto Serif TC -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
     
-    <!-- Firebase Compat SDK (同步載入，避免與 Babel 產生載入時序衝突) -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
     <script>
         tailwind.config = {
             theme: {
@@ -38,30 +33,7 @@
                 }
             }
         }
-
-        // 初始化 Firebase
-        const firebaseConfig = {
-            apiKey: "AIzaSyCmCkzF_KikUfGG9MCQKJHp_mrorbnJkbI",
-            authDomain: "reading-app-c4498.firebaseapp.com",
-            projectId: "reading-app-c4498",
-            storageBucket: "reading-app-c4498.firebasestorage.app",
-            messagingSenderId: "248156677560",
-            appId: "1:248156677560:web:aa9db97f4f3b74cbf71b4d",
-            measurementId: "G-WHFMCXQDJH"
-        };
-
-        if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
-        }
-        window.fbAuth = firebase.auth();
-        window.fbDb = firebase.firestore();
-        window.fbGoogleProvider = new firebase.auth.GoogleAuthProvider();
-        window.appId = "reading-app";
-
-        // ★ 請在此填入您部署後的 Cloud Function 或後端 API 端點網址 ★
-        window.QUIZ_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
     </script>
-
     <style>
         body { font-family: 'Noto Sans TC', sans-serif; background-color: #f1f5f9; }
         .font-serif-tc { font-family: 'Noto Serif TC', serif; }
@@ -76,6 +48,7 @@
             to { opacity: 1; transform: translateY(0); } 
         }
 
+        /* Custom Scrollbars */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -94,6 +67,39 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
     <div id="root" class="flex flex-col min-h-screen"></div>
+
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCmCkzF_KikUfGG9MCQKJHp_mrorbnJkbI",
+  authDomain: "reading-app-c4498.firebaseapp.com",
+  projectId: "reading-app-c4498",
+  storageBucket: "reading-app-c4498.firebasestorage.app",
+  messagingSenderId: "248156677560",
+  appId: "1:248156677560:web:aa9db97f4f3b74cbf71b4d",
+  measurementId: "G-WHFMCXQDJH"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+		
+        let app, auth, db;
+        if (Object.keys(firebaseConfig).length > 0) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        }
+
+        window.firebaseApp = { app, auth, db, appId, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, collection, addDoc, onSnapshot, updateProfile };
+    </script>
 
     <script type="text/babel">
         const LEVEL_DATA = [
@@ -154,52 +160,75 @@
             }
         ];
 
-        // 透過後端端點生成閱讀測驗內容（API Key 僅保存在後端伺服器）
         const generateQuizContent = async (articleTitle, genre, levelTitle) => {
-            const endpoint = window.QUIZ_ENDPOINT;
-            if (!endpoint || endpoint.includes("xxxxxxxxxx")) {
-                throw new Error("ENDPOINT_NOT_CONFIGURED");
-            }
+            const apiKey = ""; // API Key 隱藏，Canvas 會自動注入
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            
+            const prompt = `你是一位資深且具有影響力的國文老師。現在有一個專為高年級至國中生設計的閱讀測驗網站。
+            請根據以下資訊，生成一篇閱讀測驗內容及10題單選題。
+            關卡難度：${levelTitle}
+            文章主題：${articleTitle}
+            文章體裁/類型：${genre}
+            
+            請提供：
+            1. 文章內容 (若為古文請附簡單注釋，若為長文請確保內容豐富有深度，字數約300-800字。段落請使用 <p> 標籤包覆，重點字詞可使用黃色標記)。
+            2. 10題單一選擇題 (針對該文章)。
+            
+            注意事項：
+            - 選項必須剛好4個。
+            - 題目必須有鑑別度，包含字詞理解、文意推論、主旨歸納等。
+            - 提供「考點維度」與「詳細解析」。
+            
+            必須嚴格遵循以下的 JSON Schema 格式回傳，請勿包含 Markdown 語法或額外文字。`;
 
-            const currentUser = window.fbAuth.currentUser;
-            if (!currentUser) {
-                throw new Error("NOT_LOGGED_IN");
-            }
-
-            const idToken = await currentUser.getIdToken();
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            title: { type: "STRING" },
+                            content: { type: "STRING" },
+                            teacherPrompt: { type: "STRING", description: "課前引導短語，約30字" },
+                            questions: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        id: { type: "INTEGER" },
+                                        question: { type: "STRING" },
+                                        options: { type: "ARRAY", items: { type: "STRING" } },
+                                        correctAnswerIndex: { type: "INTEGER" },
+                                        dimension: { type: "STRING" },
+                                        explanation: { type: "STRING" }
+                                    },
+                                    required: ["id", "question", "options", "correctAnswerIndex", "dimension", "explanation"]
+                                }
+                            }
+                        },
+                        required: ["title", "content", "teacherPrompt", "questions"]
+                    }
+                }
+            };
 
             let retries = 3;
             let delay = 1000;
             while (retries > 0) {
                 try {
-                    const response = await fetch(endpoint, {
+                    const response = await fetch(apiUrl, {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${idToken}`
-                        },
-                        body: JSON.stringify({ articleTitle, genre, levelTitle })
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
                     });
-
-                    if (response.status === 401) {
-                        throw new Error("UNAUTHORIZED");
-                    }
-                    if (!response.ok) {
-                        const errBody = await response.json().catch(() => ({}));
-                        throw new Error(errBody.error || `HTTP_${response.status}`);
-                    }
-
-                    const data = await response.json();
-                    if (data && data.title && data.content && Array.isArray(data.questions)) {
-                        return data;
+                    const result = await response.json();
+                    if (result.candidates && result.candidates[0].content.parts[0].text) {
+                        return JSON.parse(result.candidates[0].content.parts[0].text);
                     } else {
-                        throw new Error("INVALID_RESPONSE_FORMAT");
+                        throw new Error("Invalid API format");
                     }
                 } catch (error) {
-                    console.error("Backend quiz generation error:", error);
-                    if (error.message === "UNAUTHORIZED" || error.message === "ENDPOINT_NOT_CONFIGURED") {
-                        throw error;
-                    }
+                    console.error("AI Generation failed, retrying...", error);
                     retries--;
                     if (retries === 0) throw error;
                     await new Promise(resolve => setTimeout(resolve, delay));
@@ -208,7 +237,7 @@
             }
         };
 
-        const { useState, useEffect } = React;
+        const { useState, useEffect, useRef } = React;
 
         const Toast = ({ message }) => (
             <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-[100] bg-amber-900/95 text-amber-50 px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 fade-in min-w-[300px] justify-center backdrop-blur-sm border border-amber-700/50">
@@ -221,10 +250,10 @@
             const [name, setName] = useState('');
             
             const handleSave = async () => {
-                if (!name.trim()) return;
+                if (!name.trim() || !window.firebaseApp) return;
                 try {
-                    await user.updateProfile({ displayName: name.trim() });
-                    onSave({ ...user, displayName: name.trim(), isAnonymous: user.isAnonymous, uid: user.uid, photoURL: user.photoURL });
+                    await window.firebaseApp.updateProfile(user, { displayName: name.trim() });
+                    onSave({ ...user, displayName: name.trim() });
                 } catch (e) {
                     console.error("Update profile error:", e);
                 }
@@ -234,7 +263,7 @@
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 fade-in">
                     <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl max-w-sm w-full border border-amber-200">
                         <h3 className="text-xl font-bold font-serif-tc text-amber-950 mb-2">請輸入您的姓名</h3>
-                        <p className="text-xs text-slate-500 mb-4 leading-relaxed">由於網域授權限制，系統已為您開啟專屬雲端通道。請輸入您的真實姓名或學號，以便記錄您的成績：</p>
+                        <p className="text-xs text-slate-500 mb-4 leading-relaxed">由於安全網域限制，系統已為您開啟專屬雲端通道。請輸入您的真實姓名或學號，以便記錄您的成績：</p>
                         <input 
                             type="text" 
                             value={name}
@@ -282,11 +311,6 @@
                         </nav>
 
                         <div className="flex items-center space-x-3">
-                            <div className="hidden sm:flex items-center space-x-1.5 text-[11px] bg-emerald-900/50 border border-emerald-500/40 text-emerald-200 px-3 py-1 rounded-full">
-                                <i className="fa-solid fa-shield-halved text-emerald-400"></i>
-                                <span>雲端安全出題</span>
-                            </div>
-
                             <div className="flex items-center space-x-2 bg-amber-950/60 border border-amber-700/50 rounded-full px-3 py-1.5">
                                 <img src={user.photoURL || `https://placehold.co/80x80/8c5a2b/ffffff?text=${encodeURIComponent((user.displayName||'學').charAt(0))}`} alt="User" className="w-6 h-6 rounded-full border border-amber-300 bg-amber-600" />
                                 <span className="text-xs text-amber-200 font-bold hidden sm:inline max-w-[100px] truncate">{user.displayName || (user.isAnonymous ? '訪客學員' : '學員')}</span>
@@ -355,8 +379,8 @@
                                             <p className="text-xs text-slate-500 font-serif-tc mt-1 line-clamp-2">{art.subtitle}</p>
                                         </div>
                                         <div className="flex items-center space-x-2 text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                                            <span className="bg-slate-100 px-2 py-0.5 rounded">{art.genre}</span>
-                                            <span className="bg-slate-100 px-2 py-0.5 rounded"><i className="far fa-clock"></i> {art.readTime}</span>
+                                            <span class="bg-slate-100 px-2 py-0.5 rounded">{art.genre}</span>
+                                            <span class="bg-slate-100 px-2 py-0.5 rounded"><i className="far fa-clock"></i> {art.readTime}</span>
                                         </div>
                                     </div>
                                     <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end">
@@ -378,7 +402,7 @@
                 <div className="loader mb-6"></div>
                 <h3 className="text-xl font-bold font-serif-tc text-amber-900 mb-2">(AI) 正在為您備課...</h3>
                 <p className="text-sm text-slate-500 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
-                    正在透過雲端安全通道撰寫內文與素養考題，大約需要 10~15 秒，請稍候 ☕
+                    正在根據文章主題撰寫內文與素養考題，大約需要 10~15 秒，請稍候 ☕
                 </p>
             </div>
         );
@@ -410,6 +434,7 @@
 
             return (
                 <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 fade-in space-y-4">
+                    {/* Top Reader Action Bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm">
                         <button onClick={onBack} className="text-xs font-bold text-slate-600 hover:text-amber-800 flex items-center space-x-1.5 px-3 py-1.5 bg-slate-100 hover:bg-amber-100 rounded-lg transition">
                             <i className="fa-solid fa-arrow-left"></i><span>返回閱覽大廳</span>
@@ -429,7 +454,9 @@
                         </div>
                     </div>
 
+                    {/* Split View Layout */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        {/* Left: Article Panel */}
                         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full max-h-[80vh]">
                             <div className="p-6 border-b border-slate-100 bg-gradient-to-r from-amber-50/50 to-orange-50/30">
                                 <div className="flex items-center space-x-2 mb-2">
@@ -454,6 +481,7 @@
                             </div>
                         </div>
 
+                        {/* Right: Quiz Panel */}
                         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 h-full max-h-[80vh] flex flex-col">
                             <div className="flex border-b border-slate-200 pb-3 mb-4 space-x-2">
                                 <div className="flex-1 py-2 text-center text-xs font-bold rounded-lg bg-amber-700 text-white shadow-sm flex items-center justify-center space-x-1.5">
@@ -476,6 +504,8 @@
                             <div className="space-y-5 overflow-y-auto custom-scrollbar pr-2 pb-4 flex-grow">
                                 {quizData.questions.map((q, idx) => {
                                     const userAnsIdx = answers[q.id];
+                                    const isCorrect = userAnsIdx === q.correctAnswerIndex;
+                                    
                                     return (
                                     <div key={q.id} className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                                         <div className="flex items-center justify-between border-b border-slate-200 pb-2">
@@ -490,6 +520,7 @@
                                                 
                                                 let boxStyle = isSelected ? 'border-amber-500 bg-amber-50 shadow-sm ring-1 ring-amber-500 text-amber-900 font-bold' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700';
                                                 
+                                                // After submission formatting
                                                 if (submitted) {
                                                     if (isThisCorrect) {
                                                         boxStyle = 'border-green-500 bg-green-50 text-green-800 font-bold ring-1 ring-green-500';
@@ -510,13 +541,14 @@
                                                             disabled={submitted}
                                                             className="mt-0.5 text-amber-600 focus:ring-amber-500 disabled:opacity-50"
                                                         />
-                                                        <span className="leading-relaxed font-serif-tc flex-1">{opt}</span>
+                                                        <span className={`leading-relaxed font-serif-tc flex-1`}>{opt}</span>
                                                         {submitted && isThisCorrect && <i className="fa-solid fa-check text-green-600 mt-0.5"></i>}
                                                         {submitted && isSelected && !isThisCorrect && <i className="fa-solid fa-xmark text-red-500 mt-0.5"></i>}
                                                     </label>
                                                 )
                                             })}
                                         </div>
+                                        {/* Explanation Box */}
                                         {submitted && (
                                             <div className="mt-3 p-3.5 rounded-lg bg-amber-100/60 border border-amber-300 text-xs text-amber-950 space-y-1.5 font-serif-tc fade-in">
                                                 <div className="font-bold text-amber-900 flex items-center gap-1.5">
@@ -548,10 +580,11 @@
             const [loading, setLoading] = useState(true);
 
             useEffect(() => {
-                if (!window.fbDb || !user) return;
-                const historyRef = window.fbDb.collection('artifacts').doc(window.appId).collection('users').doc(user.uid).collection('quizHistory');
+                if (!window.firebaseApp || !user) return;
+                const { db, appId, collection, onSnapshot } = window.firebaseApp;
+                const historyRef = collection(db, 'artifacts', appId, 'users', user.uid, 'quizHistory');
                 
-                const unsubscribe = historyRef.onSnapshot((snapshot) => {
+                const unsubscribe = onSnapshot(historyRef, (snapshot) => {
                     const data = [];
                     snapshot.forEach(doc => data.push({ id: doc.id, ...doc.data() }));
                     data.sort((a, b) => b.timestamp - a.timestamp);
@@ -626,73 +659,39 @@
         };
 
         const LoginPage = ({ onLogin }) => {
-            const [loggingIn, setLoggingIn] = useState(false);
-            const [errorTip, setErrorTip] = useState('');
-            const isFileProtocol = window.location.protocol === 'file:';
-
             const handleGoogleLogin = async () => {
-                setLoggingIn(true);
-                setErrorTip('');
-
-                if (isFileProtocol) {
-                    setErrorTip('偵測到您是直接雙擊開啟本機檔案 (file://)，瀏覽器安全性限制無法啟用 Google 登入。請使用本機伺服器 (如 VS Code Live Server 或 http://localhost) 開啟此網頁。');
-                    setLoggingIn(false);
-                    return;
-                }
+                if (!window.firebaseApp) return;
+                const { auth, GoogleAuthProvider, signInWithPopup, signInAnonymously } = window.firebaseApp;
+                const provider = new GoogleAuthProvider();
 
                 try {
-                    const result = await window.fbAuth.signInWithPopup(window.fbGoogleProvider);
+                    const result = await signInWithPopup(auth, provider);
                     onLogin(result.user);
                 } catch (error) {
-                    console.warn("Google Auth Error:", error.code, error.message);
-                    if (error.code === 'auth/popup-closed-by-user') {
-                        setErrorTip('您關閉了登入視窗，請重新點擊按鈕登入。');
-                    } else {
-                        try {
-                            const result = await window.fbAuth.signInAnonymously();
-                            onLogin(result.user);
-                        } catch (anonError) {
-                            console.error("Anonymous Auth Error:", anonError);
-                            setErrorTip(`登入失敗 (${anonError.code})：請確認 Firebase 控制台已開啟「Google 登入」與「匿名登入」功能。`);
-                        }
+                    console.error("Google Auth Error, falling back...", error);
+                    // 攔截網域限制錯誤，啟動匿名登入通道 + 姓名綁定
+                    try {
+                        const result = await signInAnonymously(auth);
+                        onLogin(result.user);
+                    } catch (anonError) {
+                        console.error("Anonymous Auth Error:", anonError);
                     }
-                } finally {
-                    setLoggingIn(false);
                 }
             };
 
             return (
                 <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/rice-paper-2.png')] opacity-30 mix-blend-multiply pointer-events-none"></div>
                     <div className="bg-white p-10 sm:p-12 rounded-2xl shadow-2xl max-w-md w-full border border-amber-200 fade-in z-10 relative">
                         <div className="w-16 h-16 rounded-full bg-amber-700 border-4 border-amber-200 flex items-center justify-center font-bold text-3xl text-white shadow-inner font-serif-tc mx-auto mb-6">閱</div>
                         <div className="text-center mb-8">
                             <h1 className="text-3xl font-bold text-amber-950 font-serif-tc tracking-widest mb-2">閱讀越有趣</h1>
                             <p className="text-amber-700/80 text-sm font-medium border border-amber-200 bg-amber-50 rounded-full px-4 py-1 inline-block">高年級素養閱讀平台</p>
                         </div>
-
-                        {isFileProtocol && (
-                            <div className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs leading-relaxed">
-                                <div className="font-bold mb-1 flex items-center gap-1.5 text-amber-800">
-                                    <i className="fa-solid fa-triangle-exclamation"></i> 開啟方式提醒
-                                </div>
-                                目前網址為 <code className="bg-amber-100 px-1 rounded">file://</code>，Chrome 會阻擋 Google 登入。請透過 <strong>http://localhost</strong> 或網頁伺服器開啟此 HTML 檔。
-                            </div>
-                        )}
-
-                        {errorTip && (
-                            <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs leading-relaxed">
-                                {errorTip}
-                            </div>
-                        )}
-
                         <div className="space-y-4">
-                            <button 
-                                onClick={handleGoogleLogin} 
-                                disabled={loggingIn}
-                                className="w-full flex items-center justify-center space-x-3 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 border border-slate-300 font-bold py-3 px-4 rounded-xl transition-all shadow-sm cursor-pointer"
-                            >
+                            <button onClick={handleGoogleLogin} className="w-full flex items-center justify-center space-x-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold py-3 px-4 rounded-xl transition-all shadow-sm">
                                 <i className="fa-brands fa-google text-red-500"></i>
-                                <span>{loggingIn ? '連線驗證中...' : '使用 Google 帳號登入'}</span>
+                                <span>使用 Google 帳號登入</span>
                             </button>
                         </div>
                         <p className="text-xs text-slate-400 mt-8 text-center bg-slate-50 p-3 rounded-lg">
@@ -713,11 +712,13 @@
 
             const showToast = (msg) => {
                 setToastMsg(msg);
-                setTimeout(() => setToastMsg(null), 4500);
+                setTimeout(() => setToastMsg(null), 4000);
             };
 
             useEffect(() => {
-                const unsubscribe = window.fbAuth.onAuthStateChanged((currentUser) => {
+                if (!window.firebaseApp) { setAuthChecking(false); return; }
+                const { auth, onAuthStateChanged } = window.firebaseApp;
+                const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
                     setUser(currentUser);
                     setAuthChecking(false);
                 });
@@ -725,7 +726,7 @@
             }, []);
 
             const handleLogout = async () => {
-                await window.fbAuth.signOut();
+                if (window.firebaseApp) await window.firebaseApp.signOut(window.firebaseApp.auth);
                 showToast("已登出帳號。");
             };
 
@@ -738,23 +739,17 @@
                     setCurrentView('quiz');
                     showToast("✨ AI 已為您準備好專屬測驗與解析！");
                 } catch (error) {
-                    console.error(error);
-                    if (error.message === "ENDPOINT_NOT_CONFIGURED") {
-                        showToast("⚠️ 尚未設定後端端點網址 (window.QUIZ_ENDPOINT)。");
-                    } else if (error.message === "UNAUTHORIZED") {
-                        showToast("⚠️ 登入憑證已過期或無效，請重新登入。");
-                    } else {
-                        showToast("產生題庫時發生錯誤，請確認後端服務是否正常運作。");
-                    }
+                    showToast("產生題庫時發生錯誤，請稍後再試。");
                     setCurrentView('home');
                 }
             };
 
             const handleSubmitQuiz = async (answers, finalScore) => {
-                if (user && window.fbDb) {
+                if (user && window.firebaseApp) {
                     try {
-                        const historyRef = window.fbDb.collection('artifacts').doc(window.appId).collection('users').doc(user.uid).collection('quizHistory');
-                        await historyRef.add({
+                        const { db, appId, collection, addDoc } = window.firebaseApp;
+                        const historyRef = collection(db, 'artifacts', appId, 'users', user.uid, 'quizHistory');
+                        await addDoc(historyRef, {
                             articleId: selectedMeta.id,
                             articleTitle: quizData.title || selectedMeta.title,
                             levelBadge: selectedMeta.levelBadge,
@@ -778,6 +773,7 @@
 
             return (
                 <div className="flex-grow flex flex-col">
+                    {/* 如果是匿名登入且沒有設定名字，強制彈出設定視窗綁定成績 */}
                     {user.isAnonymous && !user.displayName && (
                         <NameSetupModal user={user} onSave={setUser} />
                     )}
