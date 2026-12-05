@@ -57,6 +57,9 @@
         window.fbDb = firebase.firestore();
         window.fbGoogleProvider = new firebase.auth.GoogleAuthProvider();
         window.appId = "reading-app";
+
+        // ★ 請在此填入您部署後的 Cloud Function 或後端 API 端點網址 ★
+        window.QUIZ_ENDPOINT = "https://generatequiz-xxxxxxxxxx-uc.a.run.app";
     </script>
 
     <style>
@@ -151,80 +154,52 @@
             }
         ];
 
-        const generateQuizContent = async (articleTitle, genre, levelTitle, apiKey) => {
-            if (!apiKey) {
-                throw new Error("MISSING_API_KEY");
+        // 透過後端端點生成閱讀測驗內容（API Key 僅保存在後端伺服器）
+        const generateQuizContent = async (articleTitle, genre, levelTitle) => {
+            const endpoint = window.QUIZ_ENDPOINT;
+            if (!endpoint || endpoint.includes("xxxxxxxxxx")) {
+                throw new Error("ENDPOINT_NOT_CONFIGURED");
             }
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-            
-            const prompt = `你是一位資深且具有影響力的國文老師。現在有一個專為高年級至國中生設計的閱讀測驗網站。
-            請根據以下資訊，生成一篇閱讀測驗內容及10題單選題。
-            關卡難度：${levelTitle}
-            文章主題：${articleTitle}
-            文章體裁/類型：${genre}
-            
-            請提供：
-            1. 文章內容 (若為古文請附簡單注釋，若為長文請確保內容豐富有深度，字數約300-800字。段落請使用 <p> 標籤包覆，重點字詞可使用黃色標記)。
-            2. 10題單一選擇題 (針對該文章)。
-            
-            注意事項：
-            - 選項必須剛好4個。
-            - 題目必須有鑑別度，包含字詞理解、文意推論、主旨歸納等。
-            - 提供「考點維度」與「詳細解析」。
-            
-            必須嚴格遵循以下的 JSON Schema 格式回傳，請勿包含 Markdown 語法或額外文字。`;
 
-            const payload = {
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            title: { type: "STRING" },
-                            content: { type: "STRING" },
-                            teacherPrompt: { type: "STRING", description: "課前引導短語，約30字" },
-                            questions: {
-                                type: "ARRAY",
-                                items: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        id: { type: "INTEGER" },
-                                        question: { type: "STRING" },
-                                        options: { type: "ARRAY", items: { type: "STRING" } },
-                                        correctAnswerIndex: { type: "INTEGER" },
-                                        dimension: { type: "STRING" },
-                                        explanation: { type: "STRING" }
-                                    },
-                                    required: ["id", "question", "options", "correctAnswerIndex", "dimension", "explanation"]
-                                }
-                            }
-                        },
-                        required: ["title", "content", "teacherPrompt", "questions"]
-                    }
-                }
-            };
+            const currentUser = window.fbAuth.currentUser;
+            if (!currentUser) {
+                throw new Error("NOT_LOGGED_IN");
+            }
+
+            const idToken = await currentUser.getIdToken();
 
             let retries = 3;
             let delay = 1000;
             while (retries > 0) {
                 try {
-                    const response = await fetch(apiUrl, {
+                    const response = await fetch(endpoint, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${idToken}`
+                        },
+                        body: JSON.stringify({ articleTitle, genre, levelTitle })
                     });
-                    const result = await response.json();
-                    if (result.error) {
-                        throw new Error(result.error.message || "API Error");
+
+                    if (response.status === 401) {
+                        throw new Error("UNAUTHORIZED");
                     }
-                    if (result.candidates && result.candidates[0].content.parts[0].text) {
-                        return JSON.parse(result.candidates[0].content.parts[0].text);
+                    if (!response.ok) {
+                        const errBody = await response.json().catch(() => ({}));
+                        throw new Error(errBody.error || `HTTP_${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    if (data && data.title && data.content && Array.isArray(data.questions)) {
+                        return data;
                     } else {
-                        throw new Error("Invalid API format");
+                        throw new Error("INVALID_RESPONSE_FORMAT");
                     }
                 } catch (error) {
-                    console.error("AI Generation failed, retrying...", error);
+                    console.error("Backend quiz generation error:", error);
+                    if (error.message === "UNAUTHORIZED" || error.message === "ENDPOINT_NOT_CONFIGURED") {
+                        throw error;
+                    }
                     retries--;
                     if (retries === 0) throw error;
                     await new Promise(resolve => setTimeout(resolve, delay));
@@ -241,54 +216,6 @@
                 <span className="font-bold tracking-wide text-sm">{message}</span>
             </div>
         );
-
-        const ApiKeyModal = ({ currentKey, onSave, onClose }) => {
-            const [keyInput, setKeyInput] = useState(currentKey || '');
-
-            const handleSave = () => {
-                localStorage.setItem('gemini_api_key', keyInput.trim());
-                onSave(keyInput.trim());
-                onClose();
-            };
-
-            return (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 fade-in">
-                    <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl max-w-md w-full border border-amber-200">
-                        <div className="flex items-center justify-between mb-3">
-                            <h3 className="text-xl font-bold font-serif-tc text-amber-950 flex items-center gap-2">
-                                <i className="fa-solid fa-key text-amber-600"></i> 設定 Gemini API Key
-                            </h3>
-                            <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
-                                <i className="fa-solid fa-xmark text-lg"></i>
-                            </button>
-                        </div>
-                        <p className="text-xs text-slate-600 mb-4 leading-relaxed">
-                            在獨立網頁中自動生成文章與題目，需要輸入您的 Google AI Studio API Key（金鑰僅儲存在您的瀏覽器本機，不會上傳至其他伺服器）：
-                        </p>
-                        <input 
-                            type="password" 
-                            value={keyInput}
-                            onChange={(e) => setKeyInput(e.target.value)}
-                            placeholder="AIzaSy..." 
-                            className="w-full border border-slate-300 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono text-sm text-slate-700 shadow-inner"
-                            autoFocus
-                        />
-                        <div className="flex gap-2">
-                            <button 
-                                onClick={onClose}
-                                className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition-all text-sm">
-                                取消
-                            </button>
-                            <button 
-                                onClick={handleSave}
-                                className="flex-1 bg-amber-700 hover:bg-amber-800 text-white font-bold py-2.5 rounded-xl transition-all shadow-sm text-sm">
-                                儲存設定
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            );
-        };
 
         const NameSetupModal = ({ user, onSave }) => {
             const [name, setName] = useState('');
@@ -328,7 +255,7 @@
             );
         };
 
-        const Navbar = ({ user, setView, onLogout, hasApiKey, onOpenApiKey }) => (
+        const Navbar = ({ user, setView, onLogout }) => (
             <header className="bg-gradient-to-r from-amber-900 via-amber-800 to-amber-950 text-amber-50 shadow-md sticky top-0 z-40">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex items-center justify-between h-16">
@@ -355,14 +282,10 @@
                         </nav>
 
                         <div className="flex items-center space-x-3">
-                            <button 
-                                onClick={onOpenApiKey} 
-                                title="設定 Gemini API Key"
-                                className={`text-xs px-3 py-1.5 rounded-full border font-bold transition flex items-center gap-1.5 ${hasApiKey ? 'bg-emerald-900/60 border-emerald-500/50 text-emerald-200 hover:bg-emerald-800/60' : 'bg-red-900/70 border-red-400 text-red-100 animate-pulse'}`}
-                            >
-                                <i className="fa-solid fa-key"></i>
-                                <span className="hidden sm:inline">{hasApiKey ? 'API 已設定' : '設定 API Key'}</span>
-                            </button>
+                            <div className="hidden sm:flex items-center space-x-1.5 text-[11px] bg-emerald-900/50 border border-emerald-500/40 text-emerald-200 px-3 py-1 rounded-full">
+                                <i className="fa-solid fa-shield-halved text-emerald-400"></i>
+                                <span>雲端安全出題</span>
+                            </div>
 
                             <div className="flex items-center space-x-2 bg-amber-950/60 border border-amber-700/50 rounded-full px-3 py-1.5">
                                 <img src={user.photoURL || `https://placehold.co/80x80/8c5a2b/ffffff?text=${encodeURIComponent((user.displayName||'學').charAt(0))}`} alt="User" className="w-6 h-6 rounded-full border border-amber-300 bg-amber-600" />
@@ -455,7 +378,7 @@
                 <div className="loader mb-6"></div>
                 <h3 className="text-xl font-bold font-serif-tc text-amber-900 mb-2">(AI) 正在為您備課...</h3>
                 <p className="text-sm text-slate-500 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
-                    正在根據文章主題撰寫內文與素養考題，大約需要 10~15 秒，請稍候 ☕
+                    正在透過雲端安全通道撰寫內文與素養考題，大約需要 10~15 秒，請稍候 ☕
                 </p>
             </div>
         );
@@ -725,7 +648,6 @@
                     if (error.code === 'auth/popup-closed-by-user') {
                         setErrorTip('您關閉了登入視窗，請重新點擊按鈕登入。');
                     } else {
-                        // 攔截網域限制錯誤 (auth/unauthorized-domain)，啟動匿名登入通道 + 姓名綁定
                         try {
                             const result = await window.fbAuth.signInAnonymously();
                             onLogin(result.user);
@@ -788,12 +710,10 @@
             const [quizData, setQuizData] = useState(null);
             const [authChecking, setAuthChecking] = useState(true);
             const [toastMsg, setToastMsg] = useState(null);
-            const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_api_key') || '');
-            const [showApiModal, setShowApiModal] = useState(false);
 
             const showToast = (msg) => {
                 setToastMsg(msg);
-                setTimeout(() => setToastMsg(null), 4000);
+                setTimeout(() => setToastMsg(null), 4500);
             };
 
             useEffect(() => {
@@ -810,21 +730,22 @@
             };
 
             const handleSelectArticle = async (article, level) => {
-                if (!apiKey) {
-                    showToast("⚠️ 請先設定 Gemini API Key 才能生成題目！");
-                    setShowApiModal(true);
-                    return;
-                }
                 setSelectedMeta({ ...article, levelBadge: level.levelBadge });
                 setCurrentView('loading');
                 try {
-                    const generatedData = await generateQuizContent(article.title, article.genre, level.title, apiKey);
+                    const generatedData = await generateQuizContent(article.title, article.genre, level.title);
                     setQuizData(generatedData);
                     setCurrentView('quiz');
                     showToast("✨ AI 已為您準備好專屬測驗與解析！");
                 } catch (error) {
                     console.error(error);
-                    showToast("產生題庫時發生錯誤，請確認 API Key 是否正確。");
+                    if (error.message === "ENDPOINT_NOT_CONFIGURED") {
+                        showToast("⚠️ 尚未設定後端端點網址 (window.QUIZ_ENDPOINT)。");
+                    } else if (error.message === "UNAUTHORIZED") {
+                        showToast("⚠️ 登入憑證已過期或無效，請重新登入。");
+                    } else {
+                        showToast("產生題庫時發生錯誤，請確認後端服務是否正常運作。");
+                    }
                     setCurrentView('home');
                 }
             };
@@ -860,21 +781,8 @@
                     {user.isAnonymous && !user.displayName && (
                         <NameSetupModal user={user} onSave={setUser} />
                     )}
-                    {showApiModal && (
-                        <ApiKeyModal 
-                            currentKey={apiKey} 
-                            onSave={(newKey) => { setApiKey(newKey); showToast("✅ API Key 已儲存！"); }} 
-                            onClose={() => setShowApiModal(false)} 
-                        />
-                    )}
                     {toastMsg && <Toast message={toastMsg} />}
-                    <Navbar 
-                        user={user} 
-                        setView={setCurrentView} 
-                        onLogout={handleLogout} 
-                        hasApiKey={!!apiKey}
-                        onOpenApiKey={() => setShowApiModal(true)}
-                    />
+                    <Navbar user={user} setView={setCurrentView} onLogout={handleLogout} />
                     
                     <main className="flex-grow relative">
                         {currentView === 'home' && <LevelGrid onSelectArticle={handleSelectArticle} />}
